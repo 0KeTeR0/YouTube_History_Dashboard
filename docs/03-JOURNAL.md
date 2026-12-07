@@ -56,3 +56,64 @@ Points ouverts pour la suite :
 - Les consignes P1 à P8 sont écrites d'avance : l'orchestration les relit après la revue de chaque phase.
 - Si YT-Historian change le format de sa sauvegarde, la préparation le refusera : reporter les schémas (D-26).
 - Anonymisation éventuelle des notes de cadrage avant de les publier : repoussée (D-25).
+
+## 2026-12-07 — P0 — données et couche de requêtes
+
+Branche / commits : `feat/p0-donnees` : `0ef3a6c` (lecture de la sauvegarde, normalisation, dataset, `npm run
+ingest`), `d7ec958` (couche de requêtes), `2e95aca` (recalcul indépendant `npm run verify`), puis un commit de
+documentation ; fusion `--no-ff` dans `main` en local, **pas poussée** (D-32).
+
+Fait :
+- Copie de YT-Historian (`fc9ade9`, D-26) dans `src/core/backup/` : schémas des lignes, lecture et validation
+  entière de la sauvegarde (versions 1 et 2), jours couverts de `watch-days.ts` ; `localDay` dans
+  `src/core/time.ts`. Adaptations : pas de `SettingsSchema` (`settings` opaque), pas d'écriture, jetons jamais
+  repris (test sur le dataset et le rapport).
+- `src/ingest/` : choix de la plus récente par son `createdAt` interne lu en tête de fichier, messages clairs
+  (dossier absent ou vide, fichier illisible, version inconnue, sauvegarde invalide) ; normalisation en
+  visionnages vidéo × jour local avec tous les champs de date ; ouvertures ; barre de chaque visionnage (D-17,
+  cas limites D-33) ; vidéos disparues ; rapport de contrôle (doublons D-30, sans heure, au-delà du plafond,
+  orphelins) ; écriture atomique ; empreintes et `--force`.
+- `src/core/dataset.ts` : contrat de la version 1 fixé (01 §6.2, D-37). `src/core/settings.ts` : sections
+  `watchTime` et `filters` avec leurs défauts. `src/core/watch-time.ts` : formule de D-18, à la seconde (D-36).
+- `src/core/query/` : colonnes typées, temps regardé, filtres globaux, tranches (jour, semaine, mois, année,
+  chaîne, vidéo), chiffres clés au total et par année (D-39).
+- `tools/ingest.ts` (`npm run ingest`, rapport en français) et `tools/verify.ts` (`npm run verify`, D-40).
+- Tests sur sauvegardes synthétiques (9 fichiers) : lecture (v1, v2, version inconnue, fichier abîmé, plus
+  récente, dossier vide), changements d'heure, minuit local et minuit UTC, ouvertures multiples, entrée « jour »
+  et ouverture le même jour, tous les cas de la barre, temps regardé, filtres et tranches, doublons, absence des
+  jetons, dataset invalide refusé, préparation de bout en bout (pas de réécriture, `--force`, sauvegarde invalide
+  sans écriture), recalcul indépendant sans écart et qui détecte un écart provoqué.
+- En réel, sur ma dernière sauvegarde : `npm run ingest` (quelques secondes), second lancement sans réécriture,
+  `npm run verify` : **écart nul** pour les cinq variantes, au total et par année. Sur une sauvegarde plus
+  ancienne (avant la mise à jour de l'extension) : les doublons sont comptés et signalés, et l'écart reste nul.
+  Couche de requêtes : sélection et chiffres clés en une dizaine de ms. Chiffres et durées : `private/`.
+
+Problèmes rencontrés (et résolution ou contournement) :
+- Choix de la barre dans les cas limites : mesurés sur ma sauvegarde avant de coder ; tous les relevés y sont
+  récents (synchro v2), et les variantes ne changent aucun total visible : règle la plus simple retenue (jour
+  local), avec `confirmedAt` comme second relevé (D-33), sans question à trancher.
+- Lire trois sauvegardes en entier pour en choisir une coûtait environ une seconde : `createdAt` lu dans les
+  premiers Ko décompressés (D-38), avec repli sur la lecture entière si les champs ne sont pas en tête.
+- Totaux de temps regardé en virgule flottante : l'ordre des additions pouvait créer un écart de quelques
+  millionièmes ; temps arrondi à la seconde par visionnage (D-36).
+- Biome a reformaté les fichiers neufs (`npm run lint:fix`), ce qui change l'empreinte du code : la préparation
+  refait alors le dataset, comme prévu.
+
+Décisions : D-33 à D-40.
+
+Non vérifié en réel :
+- Le renommage atomique quand un autre processus lit `data/dataset.json` (relance prévue sur Windows, pas
+  provoquée) ; le choix d'une sauvegarde quand la plus récente est abîmée (testé sur fixtures seulement).
+- La validation du dataset dans Chrome (mesurée dans Node seulement : quelques centaines de ms).
+- La CI GitHub (rien n'est poussé).
+
+Points ouverts pour la suite :
+- P1 : le chargement validé du dataset prend quelques centaines de ms ; l'interface fournit `today` (jour local
+  Europe/Paris) à `select` pour la période « 12 derniers mois » ; `npm start` doit lancer la préparation (fonction
+  `ingest` de `src/ingest/ingest.ts`) puis servir le dataset (D-20).
+- P4 : pour la complétion, choisir entre la barre du dernier visionnage et `lastBar` (relevé le plus récent de la
+  vidéo) ; les deux sont dans le dataset.
+- P7 : ajouter `api` aux vidéos et chaînes et l'empreinte du cache dans `sources.apiCache` (nouvelle version du
+  dataset si le sens d'un champ change).
+- La préparation prend environ 2 s, surtout dans le calcul des champs de date par `Intl` : acceptable pour une
+  préparation quotidienne ; un cache par minute UTC la réduirait si `npm start` le demande.
