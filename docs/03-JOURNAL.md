@@ -117,3 +117,28 @@ Points ouverts pour la suite :
   dataset si le sens d'un champ change).
 - La préparation prend environ 2 s, surtout dans le calcul des champs de date par `Intl` : acceptable pour une
   préparation quotidienne ; un cache par minute UTC la réduirait si `npm start` le demande.
+
+## 2026-12-07 — Orchestration — revue de P0, consigne de P1
+
+Branche / commits : `main`, un commit de documentation (consignes et phases) ; pas encore poussé (D-32).
+
+Fait :
+- Revue de P0 : fusion `54dfe97` dans `main`, poussée avec mon accord ; tests, typecheck et lint relancés en
+  local, verts ; CI Windows verte sur `main` et sur `feat/p0-donnees`.
+- Consigne P1 relue avec ce que P0 a livré : liste des fonctions de P0 à réutiliser (`decodeDataset`,
+  `prepareDataset`, `select`, `applySlices`, `selectionKeyFigures`, `ingest`, `localDay`) ; `npm start` par
+  `ingest()`, avec repli sur l'ancien dataset si la préparation échoue ; un écran par code de `DatasetError` ;
+  sauvegarde lue et sa date visibles ; `today` calculé par l'interface ; mesure du chargement validé dans
+  Chrome ; décisions à partir de D-41.
+- Point ouvert de P0 pour P4 (complétion : barre de chaque visionnage ou `lastBar`) avancé en P1, qui en a besoin
+  pour les fiches : choix à me proposer avec la maquette, repris par P4 (02 et consigne P4 mises à jour).
+
+Problèmes rencontrés : aucun.
+
+Décisions : aucune nouvelle (la complétion sera tranchée en P1).
+
+Non vérifié en réel : `npm run ingest` et `npm run verify` n'ont pas été relancés par cette revue (faits par
+la session P0).
+
+Points ouverts pour la suite :
+- Consignes P2 à P8 : à relire après la revue de chaque phase, comme celle-ci.

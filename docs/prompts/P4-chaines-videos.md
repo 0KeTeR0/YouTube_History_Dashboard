@@ -19,8 +19,8 @@ l'API (P7) viennent après.
 ## Contenu
 
 1. **Les chaînes** (catalogue §5).
-   - Liste complète, triable : vidéos vues, temps regardé, complétion, première et dernière vue (elle complète la
-     liste de P1).
+   - Liste complète, triable : vidéos vues, temps regardé, complétion (au sens choisi en P1 : voir 01 §3),
+     première et dernière vue (elle complète la liste de P1).
    - Nombre de chaînes dont j'ai vu au moins / plus de n vidéos.
    - Chaîne la plus regardée, année par année (vidéos et temps regardé).
    - Chaînes découvertes par année, et en moyenne sur une période.

@@ -47,8 +47,11 @@ Fait : décisions D-33 à D-40 ; mesures sur ma sauvegarde dans `private/` ; jou
 
 ## P1 — Coquille de l'interface
 
-- `npm start` complet (D-15, 01 §2.1 étape 7) ; dataset servi par Vite depuis `data/` (D-20) ; écran clair si le
-  dataset manque ou n'est pas à jour.
+- `npm start` complet (D-15, 01 §2.1 étape 7) : préparation de P0 si besoin, build si besoin, service, Chrome ;
+  dataset servi par Vite depuis `data/` (D-20) ; écran clair si le dataset manque, est invalide ou d'une version
+  inconnue ; sauvegarde lue et sa date visibles.
+- À me proposer avant de construire : la maquette, et la complétion des fiches (barre de chaque visionnage ou
+  dernière barre de chaque vidéo, `lastBar`), reprise par P4.
 - État (D-22) : signaux, réglages et filtres persistés (01 §6.3), routage par le fragment de l'URL.
 - Barre latérale : réglages et filtres globaux (§1), pastille par filtre actif, thème clair et sombre.
 - Navigation entre les pages de 01 §1 (pages vides annoncées pour les phases suivantes).
@@ -57,7 +60,9 @@ Fait : décisions D-33 à D-40 ; mesures sur ma sauvegarde dans `private/` ; jou
 - Fiches chaîne et vidéo, partie sauvegarde (§2) : sans « part du catalogue » ni « vues globales » (P7).
 - Bandeau des doublons s'il y en a (D-30) ; chiffres clés simples sur l'accueil, en attendant P2.
 
-Terminé quand : ☐ `npm start` ouvre le tableau de bord sur ma sauvegarde, sans autre commande ☐ chaque réglage
+Terminé quand : ☐ maquette et complétion validées par moi et consignées (01 §3, §4) ☐ `npm start` ouvre le
+tableau de bord sur ma sauvegarde, sans autre commande, et ne refait ni préparation ni build au second
+lancement ☐ chaque réglage
 et filtre s'applique partout sans recharger, avec sa pastille, et survit à un rechargement ☐ changement de
 filtre en moins de 200 ms (mesuré) ☐ listes fluides sur toutes mes vidéos ☐ clic → liste ☐ fiches ☐ tests de
 composants (happy-dom, Testing Library, D-24) ☐ vérifié en réel dans Chrome ☐ verts ☐ documentation.
