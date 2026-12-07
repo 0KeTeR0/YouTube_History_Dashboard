@@ -38,6 +38,8 @@ export type IngestOptions = {
   /** Fingerprint of the preparation code (tests pass a fixed one). */
   builder?: string | undefined;
   now?: (() => Date) | undefined;
+  /** Called once a rebuild is decided, before the slow part (validation, normalisation): `npm start` says so. */
+  onRebuild?: (() => void) | undefined;
 };
 
 export type IngestTimings = { readMs: number; validateMs: number; normalizeMs: number; writeMs: number };
@@ -132,6 +134,7 @@ export async function ingest(options: IngestOptions): Promise<IngestResult> {
     return { status: 'unchanged', backup, skipped: choice.skipped, sources };
   }
 
+  options.onRebuild?.();
   const validateStart = performance.now();
   const decoded = await decodeBackupFile(backup);
   const validateMs = performance.now() - validateStart;

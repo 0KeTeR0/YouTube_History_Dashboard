@@ -12,6 +12,8 @@ import { z } from 'zod';
 import { ChannelIdSchema, VIDEO_KINDS, VideoIdSchema, WATCH_EVENT_SOURCES } from './backup/model.ts';
 
 export const DATASET_FORMAT = 'yohida-dataset';
+/** Address where the local servers serve the dataset to the interface (D-20). */
+export const DATASET_URL = '/data/dataset.json';
 export const DATASET_VERSION = 1;
 
 const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/, 'not a SHA-256 digest');

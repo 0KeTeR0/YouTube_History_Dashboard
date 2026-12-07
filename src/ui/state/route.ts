@@ -1,0 +1,136 @@
+/**
+ * Routing in the URL's fragment, without dependency (docs/01-ARCHITECTURE.md §2.2, D-22): the current page and
+ * the stack of the side panel (drill-down lists, search, cards), so that the browser's Back button and a reload
+ * keep them (D-41). Tolerant: an unknown page gives the overview, an invalid panel entry is dropped.
+ *
+ *   #/channels?detail=year:2022,channel:UC…&video=…   page "channels", panel: detail of 2022 × a channel, then
+ *                                                     the card of a video on top
+ */
+import { type Slice, SliceSchema } from '../../core/query/index.ts';
+
+export const PAGES = ['overview', 'time', 'channels', 'relationship', 'videos', 'year', 'topics'] as const;
+export type PageId = (typeof PAGES)[number];
+
+export type PanelEntry =
+  | { kind: 'detail'; slices: Slice[] }
+  | { kind: 'search'; query: string }
+  | { kind: 'channel'; channelId: string }
+  | { kind: 'video'; videoId: string };
+
+export type Route = { page: PageId; panel: PanelEntry[] };
+
+export const HOME: Route = { page: 'overview', panel: [] };
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** `kind:value` of a slice, as written in the URL. */
+export function encodeSlice(slice: Slice): string {
+  switch (slice.kind) {
+    case 'day':
+      return `day:${slice.day}`;
+    case 'week':
+      return `week:${slice.monday}`;
+    case 'month':
+      return `month:${slice.year}-${pad2(slice.month)}`;
+    case 'year':
+      return `year:${slice.year}`;
+    case 'channel':
+      return `channel:${slice.channelId}`;
+    case 'video':
+      return `video:${slice.videoId}`;
+  }
+}
+
+/** The slice of `kind:value`; null when invalid. */
+export function decodeSlice(text: string): Slice | null {
+  const colon = text.indexOf(':');
+  if (colon < 0) return null;
+  const kind = text.slice(0, colon);
+  const value = text.slice(colon + 1);
+  let candidate: unknown;
+  switch (kind) {
+    case 'day':
+      candidate = { kind, day: value };
+      break;
+    case 'week':
+      candidate = { kind, monday: value };
+      break;
+    case 'month': {
+      const match = /^(\d{4})-(\d{2})$/.exec(value);
+      candidate = match === null ? null : { kind, year: Number(match[1]), month: Number(match[2]) };
+      break;
+    }
+    case 'year':
+      candidate = /^\d{4}$/.test(value) ? { kind, year: Number(value) } : null;
+      break;
+    case 'channel':
+      candidate = { kind, channelId: value };
+      break;
+    case 'video':
+      candidate = { kind, videoId: value };
+      break;
+    default:
+      return null;
+  }
+  const parsed = SliceSchema.safeParse(candidate);
+  return parsed.success ? parsed.data : null;
+}
+
+function entryParam(entry: PanelEntry): [string, string] {
+  switch (entry.kind) {
+    case 'detail':
+      return ['detail', entry.slices.map(encodeSlice).join(',')];
+    case 'search':
+      return ['search', entry.query];
+    case 'channel':
+      return ['channel', entry.channelId];
+    case 'video':
+      return ['video', entry.videoId];
+  }
+}
+
+function parseEntry(key: string, value: string): PanelEntry | null {
+  switch (key) {
+    case 'detail': {
+      const slices = value.split(',').map(decodeSlice);
+      if (slices.length === 0 || slices.some((slice) => slice === null)) return null;
+      return { kind: 'detail', slices: slices as Slice[] };
+    }
+    case 'search':
+      return value.trim() === '' ? null : { kind: 'search', query: value };
+    case 'channel':
+      return SliceSchema.safeParse({ kind: 'channel', channelId: value }).success
+        ? { kind: 'channel', channelId: value }
+        : null;
+    case 'video':
+      return SliceSchema.safeParse({ kind: 'video', videoId: value }).success
+        ? { kind: 'video', videoId: value }
+        : null;
+    default:
+      return null;
+  }
+}
+
+/** The fragment of a route, `#/page` then the panel's entries in order. */
+export function formatRoute(route: Route): string {
+  const params = new URLSearchParams(route.panel.map(entryParam));
+  const query = params.toString();
+  return `#/${route.page}${query === '' ? '' : `?${query}`}`;
+}
+
+/** The route of a fragment (with or without its `#`). */
+export function parseRoute(hash: string): Route {
+  const text = hash.startsWith('#') ? hash.slice(1) : hash;
+  const path = text.startsWith('/') ? text.slice(1) : text;
+  const question = path.indexOf('?');
+  const name = question < 0 ? path : path.slice(0, question);
+  const page = (PAGES as readonly string[]).includes(name) ? (name as PageId) : 'overview';
+  const panel: PanelEntry[] = [];
+  if (question >= 0) {
+    for (const [key, value] of new URLSearchParams(path.slice(question + 1))) {
+      const entry = parseEntry(key, value);
+      if (entry !== null) panel.push(entry);
+    }
+  }
+  return { page, panel };
+}

@@ -1,0 +1,43 @@
+/** Names shown for slices and panel entries. */
+import type { Dataset } from '../core/dataset.ts';
+import type { Slice } from '../core/query/index.ts';
+import { formatDay, formatMonth } from './format.ts';
+import type { PanelEntry } from './state/route.ts';
+
+export function channelName(dataset: Dataset, channelId: string): string {
+  return dataset.channels.find((channel) => channel.id === channelId)?.name ?? 'Chaîne sans nom';
+}
+
+export function videoTitle(dataset: Dataset, videoId: string): string {
+  return dataset.videos.find((video) => video.id === videoId)?.title ?? 'Vidéo disparue';
+}
+
+export function sliceLabel(slice: Slice, dataset: Dataset): string {
+  switch (slice.kind) {
+    case 'day':
+      return `Le ${formatDay(slice.day)}`;
+    case 'week':
+      return `Semaine du ${formatDay(slice.monday)}`;
+    case 'month':
+      return formatMonth(slice.year, slice.month).replace(/^./, (first) => first.toUpperCase());
+    case 'year':
+      return `Année ${slice.year}`;
+    case 'channel':
+      return channelName(dataset, slice.channelId);
+    case 'video':
+      return videoTitle(dataset, slice.videoId);
+  }
+}
+
+export function entryLabel(entry: PanelEntry, dataset: Dataset): string {
+  switch (entry.kind) {
+    case 'detail':
+      return entry.slices.map((slice) => sliceLabel(slice, dataset)).join(' · ');
+    case 'search':
+      return `« ${entry.query} »`;
+    case 'channel':
+      return channelName(dataset, entry.channelId);
+    case 'video':
+      return videoTitle(dataset, entry.videoId);
+  }
+}

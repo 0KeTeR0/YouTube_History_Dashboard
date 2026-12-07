@@ -1,7 +1,7 @@
 /**
- * Watched-time settings and global filters, with their defaults (docs/01-ARCHITECTURE.md §6.3, sections
- * `watchTime` and `filters`; docs/05-CATALOGUE.md §1). P0 defines them for the query layer; P1 adds the other
- * sections and their persistence in the `localStorage` (tolerant reading, section by section).
+ * Settings of the interface (docs/01-ARCHITECTURE.md §6.3; docs/05-CATALOGUE.md §1): watched time and global
+ * filters (P0, read by the query layer), display (P1), and their versioned envelope in the `localStorage`
+ * (tolerant reading, section by section; strict writing).
  */
 import { z } from 'zod';
 
@@ -67,3 +67,74 @@ export type Filters = z.infer<typeof FiltersSchema>;
 
 export const DEFAULT_WATCH_TIME: WatchTimeSettings = WatchTimeSettingsSchema.parse({});
 export const DEFAULT_FILTERS: Filters = FiltersSchema.parse({});
+
+/** Theme of the interface: the system's, or forced light or dark. */
+export const THEMES = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
+
+export const UiSettingsSchema = z.object({
+  theme: z.enum(THEMES).default('system'),
+});
+export type UiSettings = z.infer<typeof UiSettingsSchema>;
+
+export const DEFAULT_UI: UiSettings = UiSettingsSchema.parse({});
+
+/**
+ * Settings of the interface as kept in the `localStorage` (01 §6.3): one versioned envelope, one section per
+ * concern. Reading is tolerant, section by section; writing is strict.
+ */
+export const SETTINGS_STORAGE_KEY = 'yohida.settings';
+export const SETTINGS_VERSION = 1;
+
+export const StoredSettingsSchema = z.strictObject({
+  version: z.literal(SETTINGS_VERSION),
+  watchTime: WatchTimeSettingsSchema,
+  filters: FiltersSchema,
+  ui: UiSettingsSchema,
+});
+
+export type Settings = {
+  watchTime: WatchTimeSettings;
+  filters: Filters;
+  ui: UiSettings;
+};
+
+export const DEFAULT_SETTINGS: Settings = {
+  watchTime: DEFAULT_WATCH_TIME,
+  filters: DEFAULT_FILTERS,
+  ui: DEFAULT_UI,
+};
+
+const SECTIONS = {
+  watchTime: WatchTimeSettingsSchema,
+  filters: FiltersSchema,
+  ui: UiSettingsSchema,
+} as const;
+
+/**
+ * Settings read from the stored text (null: nothing stored). Tolerant: unreadable text, an unknown version or a
+ * missing envelope give the defaults; an invalid section falls back to its own defaults and leaves the others
+ * as stored; a missing field takes its default.
+ */
+export function readStoredSettings(text: string | null): Settings {
+  if (text === null) return DEFAULT_SETTINGS;
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+  if (typeof json !== 'object' || json === null || Array.isArray(json)) return DEFAULT_SETTINGS;
+  const envelope = json as Record<string, unknown>;
+  if (envelope.version !== SETTINGS_VERSION) return DEFAULT_SETTINGS;
+  const section = <K extends keyof typeof SECTIONS>(key: K): Settings[K] => {
+    const parsed = SECTIONS[key].safeParse(envelope[key] ?? {});
+    return (parsed.success ? parsed.data : DEFAULT_SETTINGS[key]) as Settings[K];
+  };
+  return { watchTime: section('watchTime'), filters: section('filters'), ui: section('ui') };
+}
+
+/** Text to store; throws on an invalid value (strict writing: a bug, never silently stored). */
+export function storedSettingsText(settings: Settings): string {
+  return JSON.stringify(StoredSettingsSchema.parse({ version: SETTINGS_VERSION, ...settings }));
+}
