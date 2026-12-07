@@ -71,11 +71,12 @@ Code (✓ : créé ; le reste arrive avec les phases) :
 
 | Dossier | Contenu |
 |---|---|
-| `src/core/` | Logique pure, partagée par Node et le navigateur : schémas recopiés de la sauvegarde ✓ (`backup/` : `model.ts`, `backup.ts`, `watch-days.ts`), contrat du dataset ✓ (`dataset.ts`), dates et fuseau ✓ (`time.ts`), temps regardé ✓ (`watch-time.ts`), réglages ✓ (`settings.ts` : sections `watchTime` et `filters`, P1 ajoute les autres), couche de requêtes ✓ (`query/` : `prepare.ts`, `select.ts`, `slice.ts`, `key-figures.ts`, `index.ts`) |
+| `src/core/` | Logique pure, partagée par Node et le navigateur : schémas recopiés de la sauvegarde ✓ (`backup/` : `model.ts`, `backup.ts`, `watch-days.ts`), contrat du dataset ✓ (`dataset.ts`, avec `DATASET_URL`), dates et fuseau ✓ (`time.ts`), temps regardé ✓ (`watch-time.ts`), réglages ✓ (`settings.ts` : sections `watchTime`, `filters`, `ui` et leur enveloppe du `localStorage`, §6.3 ; P5 ajoute `badges`), couche de requêtes ✓ (`query/` : `prepare.ts`, `select.ts`, `slice.ts`, `key-figures.ts`, `lists.ts` (lignes des listes et des fiches, complétion D-42, série mensuelle), `index.ts`) |
 | `src/ingest/` | Node seulement : recherche et lecture de la sauvegarde ✓ (`backup-file.ts`), barre des visionnages ✓ (`bar.ts`), normalisation et contrôles ✓ (`normalize.ts`), empreinte du code ✓ (`builder.ts`), préparation et écriture atomique ✓ (`ingest.ts`), rapport en français ✓ (`report-text.ts`) ; P7 client et cache de la Data API ; P8 lecture du Takeout |
-| `src/ui/` | Interface : `main.tsx`, `App.tsx`, état (`state/`), composants (`components/`), pages (`pages/`), figures (`charts/`), styles |
-| `tools/` | Points d'entrée Node fins : `start.ts` (P1), `ingest.ts` ✓, `verify.ts` ✓ (recalcul indépendant) |
-| `test/` | Tests Vitest ; fixtures **synthétiques** dans `test/fixtures/` ✓ (`backup.ts` construit des sauvegardes, `dataset.ts` des datasets ; D-24, D-25) |
+| `src/serve/` | Node seulement, pour `npm start` et les serveurs de Vite ✓ : intergiciel et plugin du dataset, liste des fichiers refusés (`dataset-plugin.ts`, D-48), empreinte des sources de l'interface (`build-fingerprint.ts`), ouverture de Chrome (`chrome.ts`), préparation avec repli (`prepare-data.ts`) (D-47) |
+| `src/ui/` | Interface ✓ : `main.tsx` (démarrage, chargement), `App.tsx` (écrans, coquille), `state/` (état `app-state.ts`, chargement `load.ts`, routage `route.ts`, lien au navigateur `browser.ts`, contexte), `components/` (barre latérale, pastilles, contrôles, barre du haut, écrans de chargement), `lists/` (tableau virtualisé, listes des vidéos et des chaînes, tri, recherche, images et liens), `panel/` (panneau, fiches), `pages/`, `charts/` (composant ECharts commun, thèmes, options), `format.ts`, `labels.ts`, `styles.css` |
+| `tools/` | Points d'entrée Node fins : `start.ts` ✓ (`npm start`), `ingest.ts` ✓, `verify.ts` ✓ (recalcul indépendant) |
+| `test/` | Tests Vitest ; fixtures **synthétiques** dans `test/fixtures/` ✓ (`backup.ts` construit des sauvegardes, `dataset.ts` des datasets, `ui.tsx` un état chargé et un rendu, `echarts-fake.ts` un ECharts factice ; D-24, D-25) ; composants sous happy-dom (D-49) |
 
 ### 2.1 Préparation des données (`npm run ingest`, `npm start`)
 
@@ -95,20 +96,32 @@ Code (✓ : créé ; le reste arrive avec les phases) :
 6. **Écrire** `data/dataset.json` (fichier temporaire puis renommage) avec l'empreinte de ses sources : la
    sauvegarde, le cache, le Takeout et le code de préparation (SHA-256 de `src/core` hors `query/` et de
    `src/ingest`). Si rien n'a changé, rien n'est réécrit ; `--force` refait tout (D-38).
-7. `npm start` enchaîne : préparation si besoin, build de l'interface si les sources de l'interface ont changé,
-   puis service de `dist/` et du dataset sur `localhost`, et ouverture de la page dans Chrome (P1).
+7. `npm start` (`tools/start.ts`, D-47) enchaîne : préparation par `ingest()` si besoin, avec son rapport (et
+   un message quand elle refait le dataset, environ 2 s) ; si elle échoue, l'ancien dataset s'il existe, en le
+   disant, sinon arrêt sur le message ; build de l'interface par l'API de Vite si l'empreinte de ses sources a
+   changé (gardée dans `node_modules/.cache/yohida/`) ; service de `dist/` et du dataset par `vite preview` sur
+   `localhost:4173` (le port suivant s'il est pris) ; ouverture de la page dans Chrome.
 
 ### 2.2 Interface
 
-- Une page, Chrome récent seulement (pas de polyfill ni de préfixe), CSS natif (variables, `color-scheme`,
-  thème clair et sombre), routage par le fragment de l'URL sans dépendance (D-22).
-- État : signaux `dataset`, `settings` (réglages, filtres globaux), `slice` (tranche cliquée) ; chaque figure
-  dérive ses données par `computed` à partir de la couche de requêtes. Réglages et filtres persistés dans le
-  `localStorage` (§6.3).
+- Une page, Chrome récent seulement (pas de polyfill ni de préfixe), CSS natif (imbrication, variables,
+  `color-scheme`, `light-dark()`, thème clair et sombre), police du système, accent rouge de YouTube (D-41).
+- Mise en page (D-41) : **barre latérale** = réglages et filtres globaux (sauvegarde lue, pastilles, filtres,
+  temps regardé, thème) ; **barre du haut** = navigation entre les pages de §1 et recherche ; **panneau à
+  droite**, par-dessus la page sans la bloquer : liste « détailler » d'une tranche, résultats de recherche et
+  fiches, empilés (retour, Échap ferme).
+- Chargement : `fetch` de `/data/dataset.json`, `decodeDataset`, `prepareDataset` une fois, index de recherche ;
+  un écran par échec (dataset absent, serveur injoignable, code de `DatasetError`) ; durées en console.
+- État (D-22, D-46) : signaux `watchTime`, `filters`, `ui`, `load`, `route`, `today` ; `watched` (temps regardé
+  de chaque visionnage) et `selection` (visionnages retenus) sont deux `computed` ; chaque figure, liste ou fiche
+  en dérive ses données. Réglages et filtres persistés dans le `localStorage` (§6.3) ; page et pile du panneau
+  dans le fragment de l'URL (`#/<page>?detail=…&channel=…&video=…&search=…`, tranches en `sorte:valeur`).
 - Figures : un composant Preact commun autour d'ECharts (import par modules, rendu canvas : création, thème,
-  redimensionnement, destruction, clic → tranche) (D-23). Listes longues virtualisées sans dépendance.
-- Images : miniatures (`i.ytimg.com`) et logos (`avatarUrl` de la sauvegarde) chargés depuis les serveurs
-  d'images de YouTube ; liens vers youtube.com ouverts par moi. Aucune autre requête vers l'extérieur.
+  redimensionnement, destruction, clic → tranche) (D-23). Listes longues virtualisées sans dépendance : lignes de
+  hauteur fixe, seules les visibles sont rendues.
+- Images : miniatures (`i.ytimg.com`) et logos (`avatarUrl` de la sauvegarde, `yt3.ggpht.com`) chargés depuis
+  les serveurs d'images de YouTube ; liens vers youtube.com ouverts par moi. Aucune autre requête vers
+  l'extérieur : la politique de sécurité du contenu de `index.html` le garantit (D-48).
 
 ### 2.3 Couche de requêtes
 
@@ -152,6 +165,8 @@ dataset ─▶ temps regardé de chaque visionnage selon les réglages (méthode
 | **Couverture de l'heure** | Part des visionnages retenus qui ont l'heure. Toute figure qui dépend de l'heure n'utilise que ceux-là et **affiche sa couverture** (« heure connue pour x % des visionnages de la période », D-13) |
 | **Relevé** | Une lecture de la barre d'une vidéo par YT-Historian. Chaque ligne de `progressObservations` en donne deux, de même valeur : à sa première vue (`observedAt`) et à sa dernière (`confirmedAt`) (D-33) |
 | **Barre** | La progression rouge relevée par YouTube, de 10 à 100 (« 10 % » veut dire « entre 0 et 10 % ») ; pour le suivi de lecture, position / durée × 100. Elle décrit la dernière reprise d'une vidéo : une barre relevée vaut pour le **dernier visionnage de la vidéo qui précède le relevé**, par jour local (un relevé du jour d'un visionnage est à lui, quelle que soit l'heure) ; s'il y en a plusieurs, le plus récent ; un visionnage sans relevé avant le visionnage suivant de la même vidéo, ou dont le dernier relevé dit « pas de barre », est **sans barre** (D-17, D-33). La **dernière barre** d'une vidéo (`lastBar`) est la valeur de son relevé le plus récent |
+| **Complétion** d'une chaîne | Moyenne des **barres de ses visionnages** retenus qui en ont une (D-17), affichée avec leur nombre (« 74 % sur 288 barres ») ; les visionnages sans barre n'y comptent pas, quel que soit le réglage « sans barre » (D-42) |
+| **Progression** d'une vidéo | Barre de son dernier visionnage retenu qui en a une ; sa fiche montre aussi la barre de chaque visionnage (D-42). `lastBar` reste dans le dataset sans servir |
 | **Temps regardé** d'un visionnage | Méthode « durée des vidéos » : `min(durée, plafond)`. Méthode « effectivement regardé » : `min(durée × barre / 100, plafond)` ; sans barre : la durée entière (défaut) ou 0, selon le réglage (D-04, D-09, D-18). Durée inconnue (vidéo disparue) : 0. Arrondi à la seconde (D-36) |
 | **Plafond** | Temps regardé maximal compté pour un visionnage, 3 h par défaut, réglable : il neutralise les directs et flux continus dont la durée connue est absurde (D-09) |
 | **Découverte** d'une chaîne | Le jour de son premier visionnage (sur tout l'historique) |
@@ -208,6 +223,15 @@ entre parenthèses).
 | D-38 | 07/12/2026 (P0) | **Choix de la sauvegarde et réécriture** : `createdAt` lu dans l'en-tête de chaque fichier (quelques Ko décompressés ; le fichier entier si les champs n'y sont pas en premier) ; un fichier illisible est écarté et signalé, la plus récente des autres est prise ; la sauvegarde choisie est validée entière, et un défaut arrête tout sans rien écrire. Pas de réécriture si les empreintes sont inchangées (nom, `createdAt`, version et SHA-256 de la sauvegarde ; SHA-256 du code de préparation), sauf `--force` | Une sauvegarde automatique interrompue ne bloque pas le tableau de bord ; une sauvegarde lisible mais invalide signale un changement de YT-Historian, à voir. L'empreinte du code refait le dataset dès que la préparation change |
 | D-39 | 07/12/2026 (P0) | **Couche de requêtes** (§2.3) : colonnes typées préparées une fois par dataset ; temps regardé de chaque visionnage, puis sélection par les filtres (jour local `today` donné par l'appelant) ; tranches jour, semaine, mois, année, chaîne, vidéo, par jours et identifiants YouTube ; chiffres clés au total et par année (§3). « 12 derniers mois » : du lendemain du même jour un an plus tôt à aujourd'hui ; un filtre de durée actif écarte les vidéos de durée inconnue | Une seule voie de calcul, pure et testée (D-21) ; sur mon dataset, sélection et chiffres clés prennent une dizaine de ms, loin des 200 ms |
 | D-40 | 07/12/2026 (P0) | **Recalcul indépendant `npm run verify`** : relit la sauvegarde brute (node:zlib et JSON.parse, sans zod) et refait jour local, visionnages, barre et temps regardé par ses propres boucles, sans rien importer de `src/core` ni de `src/ingest` (seule la comparaison passe par la couche de requêtes) ; compare au total et par année cinq variantes : deux méthodes × deux règles « sans barre » au plafond par défaut, et sans les vidéos disparues ; refuse une sauvegarde dont l'empreinte n'est pas celle du dataset ; mesure la couche de requêtes | Méthode d'`independentStats` de YT-Historian (D-26) ; la règle de la barre, la plus fragile, est ainsi écrite deux fois |
+| D-41 | 08/12/2026 (P1) | **Mise en page** (maquette validée) : barre latérale réservée aux réglages et filtres globaux (sauvegarde lue et sa date, pastilles, filtres, temps regardé, thème) ; barre du haut avec la navigation entre les pages de §1 (une page vide dit la phase qui la remplit) et la recherche ; panneau à droite, par-dessus la page sans la bloquer, pour « détailler », la recherche et les fiches, empilés et gardés dans le fragment de l'URL ; « Les chaînes » et « Les vidéos » portent les listes complètes dès P1 ; accueil provisoire : chiffres clés et temps regardé par année (figure et tableau). Style : CSS natif, police du système, **accent rouge de YouTube** (`#cc0000` / `#ff0000` en clair, `#ff4e45` en sombre), une série seule en rouge | Une barre latérale moins longue que si elle portait aussi la navigation ; le panneau garde la page en vue et les filtres utilisables ; le rouge : mon choix après la maquette (bleu proposé) |
+| D-42 | 08/12/2026 (P1) | **Complétion par la barre de chaque visionnage** (D-17), pas par `lastBar` : complétion moyenne d'une chaîne = moyenne des barres de ses visionnages retenus qui en ont une ; progression d'une vidéo = barre de son dernier visionnage retenu qui en a une ; un visionnage sans barre ne compte pas, quel que soit le réglage « sans barre ». Reprise par P4 (rétention, répartition) et P5 (badges 🎯 et 👋) | Mesuré sur ma sauvegarde (chiffres dans `private/`) : sur tout l'historique les deux règles coïncident (écart médian nul, quelques points au plus, aucun badge changé) ; avec une période, `lastBar` attribue à une année la barre d'une revue plus tardive ; c'est la barre du temps « effectivement regardé » |
+| D-43 | 08/12/2026 (P1) | **Pastilles** : une par filtre actif et une par réglage du temps regardé différent de son défaut (méthode ; « sans barre », seulement avec la méthode de la barre ; plafond) ; un clic la remet à son défaut ; « Tout retirer » dès deux pastilles (le thème n'est pas concerné) | Ces réglages changent aussi les chiffres : ils doivent se voir en permanence |
+| D-44 | 08/12/2026 (P1) | **Les fiches et la recherche suivent les filtres globaux**, comme toute figure ; une fiche le rappelle quand un filtre est actif | La règle commune de 02 ; la fiche d'une chaîne ouverte depuis une année montre cette année |
+| D-45 | 08/12/2026 (P1) | **Filtre « exactement / au moins / au plus n »** des listes : vidéos vues pour les chaînes, visionnages pour les vidéos | Lecture du catalogue §2 pour chaque liste |
+| D-46 | 08/12/2026 (P1) | **État** : une fabrique `createAppState` (signaux, pas de globales : chaque test a le sien) ; temps regardé et sélection en deux `computed` (un filtre ne refait pas le temps regardé) ; `today` calculé à l'ouverture ; route `#/<page>?…` (identifiants de pages en anglais, tranches `sorte:valeur`, entrées invalides ignorées) ; la première synchronisation remplace l'entrée de l'historique | Mesuré : un changement de filtre recalcule et redessine la page en quelques dizaines de ms (sans séparer davantage `select`) |
+| D-47 | 08/12/2026 (P1) | **`npm start`** (`tools/start.ts`, `src/serve/`) : `ingest()` de P0 (message quand il refait le dataset) ; s'il échoue, l'ancien dataset s'il existe, en le disant avec sa date, sinon arrêt ; build par l'API de Vite si l'empreinte des sources de l'interface a changé (`src/` hors `ingest/` et `serve/`, `index.html`, `vite.config.ts`, `tsconfig.json`, `package-lock.json`), gardée dans `node_modules/.cache/yohida/` ; `vite preview` sur `localhost:4173`, le port suivant s'il est pris ; Chrome cherché aux emplacements de Windows, sinon le navigateur par défaut ; options `--backup`, `--force`, `--no-open`, `--port` | Comme l'empreinte du code de préparation (D-38) : ni préparation ni build quand rien n'a changé ; `dist/` ne contient que ce que reçoit le navigateur |
+| D-48 | 08/12/2026 (P1) | **Service du dataset** : un intergiciel (dev et preview) sert `GET`/`HEAD /data/dataset.json` (`no-store`) et répond 404 à tout autre chemin sous `/data`, quelle que soit sa casse ; le serveur de dev refuse aussi `data/`, `private/`, les notes de cadrage et les sauvegardes (`server.fs.deny`) ; pas de `public/` ; politique de sécurité du contenu dans `index.html` : images de `i.ytimg.com` et `yt3.ggpht.com` seulement, aucune autre origine | Le serveur de dev sert la racine du projet : il ne doit rien laisser voir de personnel, même sur localhost ; la politique rend la règle « aucune requête vers l'extérieur » vérifiable par le navigateur |
+| D-49 | 08/12/2026 (P1) | **Tests de composants** : happy-dom 21.0.4 et `@testing-library/preact` 3.2.6 (versions de YT-Historian, D-24), environnement choisi par fichier (`// @vitest-environment happy-dom`), ECharts remplacé par un factice (happy-dom ne dessine pas de canvas) ; Biome : `noDescendingSpecificity` coupée pour le CSS (fausses alertes du CSS imbriqué) | Le composant ECharts se teste par ce qu'il demande à ECharts (thème, options, clic → tranche) ; le dessin se vérifie en réel |
 
 ## 5. Garde-fous
 
@@ -217,10 +241,11 @@ entre parenthèses).
   `private/`, `*.yth-backup.json.gz`, `watch-history*.json`, `takeout*.zip`, `.env`, mes notes de cadrage.
 - Rien de personnel dans le code, les tests, les docs ni les messages de commit (D-25) : fixtures synthétiques,
   identifiants inventés (vidéo `vid00000001`, chaîne `UC` suivi de 22 caractères factices), journal sans chiffres.
-- `dist/` ne contient aucune donnée (D-20) ; les serveurs de Vite n'écoutent que sur `localhost` (jamais
-  `--host`).
+- `dist/` ne contient aucune donnée (D-20, test) ; les serveurs de Vite n'écoutent que sur `localhost` (jamais
+  `--host`) ; ils ne servent de `data/` que `data/dataset.json`, et le serveur de dev refuse `data/`,
+  `private/`, les notes de cadrage et les sauvegardes (D-48, test de l'intergiciel).
 - L'interface ne fait aucune requête vers l'extérieur hormis les images de YouTube (miniatures, logos) ; ni
-  télémétrie, ni police ou script tiers.
+  télémétrie, ni police ou script tiers ; la politique de sécurité du contenu de `index.html` l'impose (D-48).
 - Captures d'écran et extraits de mes données : dans la conversation ou `private/`, jamais dans le dépôt.
 
 ### 5.2 Clé de la YouTube Data API
@@ -343,15 +368,27 @@ compact, UTF-8 :
   pas et dit de relancer `npm run ingest`. Le chargement validé prend quelques centaines de ms sur mon dataset
   (mesure dans `private/`).
 
-### 6.3 Réglages de l'interface — proposé, fixé par P1
+### 6.3 Réglages de l'interface — version 1, fixée par P1
 
-`localStorage`, clé `yohida.settings`, un objet versionné par sections, validé par zod : lecture **tolérante**
-(une section invalide revient à ses valeurs par défaut), écriture stricte. Les sections `watchTime` et `filters`
-existent déjà comme schémas avec leurs défauts (`src/core/settings.ts`, P0) : `period` est un objet
-`{ kind: 'all' | 'last12' }`, `{ kind: 'year', year }` ou `{ kind: 'range', from, to }` ; `durationS` est
-`{ min, max }` (chaque borne `null` possible) ou `null` ; `capS` va de 60 s à 7 jours.
+`localStorage`, clé `yohida.settings`, un objet versionné par sections, validé par zod (`src/core/settings.ts` :
+`StoredSettingsSchema`, `readStoredSettings`, `storedSettingsText`) :
 
-| Section | Champs proposés | Défaut |
+```text
+{ "version": 1, "watchTime": {…}, "filters": {…}, "ui": { "theme": "system" | "light" | "dark" } }
+```
+
+- Lecture **tolérante** : rien de stocké, un texte illisible, une autre version ou une enveloppe absente donnent
+  tous les défauts ; une section invalide revient à ses défauts sans toucher aux autres ; un champ manquant prend
+  son défaut. Écriture **stricte** : une valeur invalide lève une erreur au lieu d'être écrite ; l'interface
+  refuse d'abord tout changement invalide. Un stockage qui refuse d'écrire n'empêche pas les réglages de
+  s'appliquer à la page.
+- `period` est un objet `{ kind: 'all' | 'last12' }`, `{ kind: 'year', year }` ou `{ kind: 'range', from, to }`
+  (bornes incluses, `from` ≤ `to`) ; `durationS` est `{ min, max }` (chaque borne `null` possible) ou `null` ;
+  `capS` va de 60 s à 7 jours. L'interface propose des paliers (temps minimal de 0 à 30 min, durée de 0 à 4 h et
+  au-delà, plafond de 30 min à 7 jours) ; une valeur stockée entre deux paliers est gardée telle quelle.
+- Pas encore de `badges` (P5, nouvelle section ; la version ne change que si le sens d'un champ change).
+
+| Section | Champs | Défaut |
 |---|---|---|
 | `watchTime` | `method` (`duration`, `bar`), `noBar` (`full`, `none`), `capS` | `duration`, `full`, 10 800 |
 | `filters` | `period` (`all`, `year`, `last12`, `range` + bornes), `minWatchedS`, `durationS` (min, max ou `null`), `includeGone` | tout, 0, `null`, inclus |

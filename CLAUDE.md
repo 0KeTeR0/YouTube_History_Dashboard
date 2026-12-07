@@ -43,15 +43,16 @@ Tenir cette liste à jour.
 
 ```
 npm install
-npm start              prépare data/dataset.json si une source a changé, puis ouvre l'interface (P1 : pas
-                       encore disponible)
+npm start              prépare data/dataset.json si une source a changé, build l'interface si ses sources ont
+                       changé, sert dist/ et le dataset sur localhost:4173 et ouvre Chrome (-- --backup <f>,
+                       -- --force, -- --no-open, -- --port <n>)
 npm run ingest         prépare data/dataset.json depuis la dernière sauvegarde ; rien n'est réécrit si rien
                        n'a changé (-- --backup <fichier>, -- --force)
 npm run verify         recalcul indépendant des chiffres clés depuis la sauvegarde brute : « écart nul »
                        attendu (-- --details pour les chiffres, -- --backup <fichier>)
-npm run dev            serveur de développement de l'interface (localhost seulement)
+npm run dev            serveur de développement de l'interface (localhost seulement, sert aussi le dataset)
 npm run build          build de l'interface dans dist/ (sans aucune donnée, D-20)
-npm run preview        sert dist/ sur localhost
+npm run preview        sert dist/ et le dataset sur localhost
 npm test               npm run typecheck      npm run lint   (npm run lint:fix : corrige et formate)
 ```
 
@@ -79,7 +80,7 @@ npm test               npm run typecheck      npm run lint   (npm run lint:fix :
   tests ; pas d'analyse de date dans les boucles de calcul de l'interface (champs précalculés, D-19).
 - **Contrats** (sauvegarde consommée, dataset, réglages, cache de l'API) : ne changent qu'avec la mise à jour
   de 01 §6 dans le même commit ; le format du dataset est versionné.
-- **Code exécuté par Node** (`src/core`, `src/ingest`, `tools/`) : imports relatifs avec l'extension `.ts`,
+- **Code exécuté par Node** (`src/core`, `src/ingest`, `src/serve`, `tools/`) : imports relatifs avec l'extension `.ts`,
   syntaxe TypeScript effaçable seulement (ni `enum`, ni propriétés de paramètre) : Node 26 l'exécute sans
   compilation (D-27).
 - **Git** : une branche par phase (`feat/p0-donnees`, `fix/…`) ; commits Conventional Commits en anglais ;
