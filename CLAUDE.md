@@ -43,9 +43,12 @@ Tenir cette liste à jour.
 
 ```
 npm install
-npm start              prépare data/dataset.json si une source a changé, puis ouvre l'interface (P0, P1 :
-                       pas encore disponible)
-npm run ingest         prépare data/dataset.json depuis la dernière sauvegarde (P0 : pas encore disponible)
+npm start              prépare data/dataset.json si une source a changé, puis ouvre l'interface (P1 : pas
+                       encore disponible)
+npm run ingest         prépare data/dataset.json depuis la dernière sauvegarde ; rien n'est réécrit si rien
+                       n'a changé (-- --backup <fichier>, -- --force)
+npm run verify         recalcul indépendant des chiffres clés depuis la sauvegarde brute : « écart nul »
+                       attendu (-- --details pour les chiffres, -- --backup <fichier>)
 npm run dev            serveur de développement de l'interface (localhost seulement)
 npm run build          build de l'interface dans dist/ (sans aucune donnée, D-20)
 npm run preview        sert dist/ sur localhost

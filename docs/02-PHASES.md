@@ -8,7 +8,7 @@
 
 | Phase | Contenu | Statut |
 |---|---|---|
-| P0 | Données : sauvegarde → `data/dataset.json`, couche de requêtes, chiffres clés vérifiés par un recalcul indépendant | À faire |
+| P0 | Données : sauvegarde → `data/dataset.json`, couche de requêtes, chiffres clés vérifiés par un recalcul indépendant | Fait (07/12/2026) |
 | P1 | Coquille de l'interface : `npm start`, barre latérale (réglages et filtres), navigation, clic pour détailler, listes, fiches | À faire |
 | P2 | Accueil (§3) et le temps, partie calendrier (§4) | À faire |
 | P3 | Heures et séances (§4), avec la couverture de l'heure | À faire |
@@ -36,12 +36,14 @@ et tient la cible de 200 ms par changement de filtre (01 §2.3).
 - Recalcul indépendant des chiffres clés depuis la sauvegarde brute, sans le code de la couche de requêtes
   (méthode de `backup-report.ts` de YT-Historian).
 
-Terminé quand : ☐ `npm run ingest` produit un dataset valide depuis ma dernière sauvegarde (durée mesurée) et
-ne réécrit rien au second lancement ☐ chiffres clés au total et par année, pour les deux méthodes et les deux
-réglages « sans barre » : **écart nul** entre la couche de requêtes et le recalcul indépendant ☐ doublons
-comptés et signalés ☐ aucun jeton ni réglage de YT-Historian dans le dataset (test) ☐ tests sur fixtures
-synthétiques (changement d'heure, minuit UTC, plusieurs ouvertures, barre et visionnages multiples, vidéos
-disparues, plafond) ☐ tests, typecheck, lint, build verts ☐ documentation.
+Terminé quand : ☑ `npm run ingest` produit un dataset valide depuis ma dernière sauvegarde (durée mesurée) et
+ne réécrit rien au second lancement ☑ chiffres clés au total et par année, pour les deux méthodes et les deux
+réglages « sans barre » : **écart nul** entre la couche de requêtes et le recalcul indépendant (`npm run verify`)
+☑ doublons comptés et signalés ☑ aucun jeton ni réglage de YT-Historian dans le dataset (test) ☑ tests sur
+fixtures synthétiques (changement d'heure, minuit UTC, plusieurs ouvertures, barre et visionnages multiples,
+vidéos disparues, plafond) ☑ tests, typecheck, lint, build verts ☑ documentation.
+
+Fait : décisions D-33 à D-40 ; mesures sur ma sauvegarde dans `private/` ; journal du 07/12/2026.
 
 ## P1 — Coquille de l'interface
 

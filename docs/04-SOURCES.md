@@ -83,6 +83,11 @@ Dépôt local `%USERPROFILE%\Desktop\Vrac_\YT-Historian_v2` (privé, **lecture s
 | `tools/backup-report.ts` (`independentStats`) | Méthode du recalcul indépendant (P0) | Pas de base IndexedDB ici : boucles simples sur les lignes brutes de la sauvegarde |
 | `src/core/data-api.ts` | Client de la Data API (P7) | Parties `statistics` et `topicDetails`, `videoCategories.list`, clé lue de `.env`, `fetch` de Node |
 
+Copies faites par P0 : `src/core/backup/model.ts` (sans `VideoStateRowSchema`), `src/core/backup/backup.ts`
+(lecture seule, `settings` opaque), `src/core/backup/watch-days.ts` (sans `isDayCovered`), `localDay` dans
+`src/core/time.ts` ; la méthode d'`independentStats` est reprise dans `tools/verify.ts` (D-40). Une évolution
+du format chez YT-Historian se reporte dans ces fichiers, en citant le nouveau commit.
+
 ## 6. Le prototype (`v0-prototype`)
 
 - React 19, Vite, Tailwind, shadcn/Radix, Recharts, idb ; lisait le Takeout dans le navigateur.
