@@ -9,7 +9,7 @@
 | Phase | Contenu | Statut |
 |---|---|---|
 | P0 | Données : sauvegarde → `data/dataset.json`, couche de requêtes, chiffres clés vérifiés par un recalcul indépendant | Fait (07/12/2026) |
-| P1 | Coquille de l'interface : `npm start`, barre latérale (réglages et filtres), navigation, clic pour détailler, listes, fiches | À faire |
+| P1 | Coquille de l'interface : `npm start`, barre latérale (réglages et filtres), navigation, clic pour détailler, listes, fiches | Fait (08/12/2026) |
 | P2 | Accueil (§3) et le temps, partie calendrier (§4) | À faire |
 | P3 | Heures et séances (§4), avec la couverture de l'heure | À faire |
 | P4 | Les chaînes (§5) et les vidéos (§7), partie sauvegarde | À faire |
@@ -60,12 +60,15 @@ Fait : décisions D-33 à D-40 ; mesures sur ma sauvegarde dans `private/` ; jou
 - Fiches chaîne et vidéo, partie sauvegarde (§2) : sans « part du catalogue » ni « vues globales » (P7).
 - Bandeau des doublons s'il y en a (D-30) ; chiffres clés simples sur l'accueil, en attendant P2.
 
-Terminé quand : ☐ maquette et complétion validées par moi et consignées (01 §3, §4) ☐ `npm start` ouvre le
+Terminé quand : ☑ maquette et complétion validées par moi et consignées (01 §3, §4) ☑ `npm start` ouvre le
 tableau de bord sur ma sauvegarde, sans autre commande, et ne refait ni préparation ni build au second
-lancement ☐ chaque réglage
-et filtre s'applique partout sans recharger, avec sa pastille, et survit à un rechargement ☐ changement de
-filtre en moins de 200 ms (mesuré) ☐ listes fluides sur toutes mes vidéos ☐ clic → liste ☐ fiches ☐ tests de
-composants (happy-dom, Testing Library, D-24) ☐ vérifié en réel dans Chrome ☐ verts ☐ documentation.
+lancement ☑ chaque réglage
+et filtre s'applique partout sans recharger, avec sa pastille, et survit à un rechargement ☑ changement de
+filtre en moins de 200 ms (mesuré : recalcul et rendu ; le dessin du canvas, non mesurable panneau caché, est
+écrit dans la console à chaque changement) ☑ listes fluides sur toutes mes vidéos ☑ clic → liste ☑ fiches ☑
+tests de composants (happy-dom, Testing Library, D-24) ☑ vérifié en réel dans Chrome ☑ verts ☑ documentation.
+
+Fait : décisions D-41 à D-49 ; réglages version 1 (01 §6.3) ; mesures dans `private/` ; journal du 08/12/2026.
 
 ## P2 — Accueil et calendrier
 

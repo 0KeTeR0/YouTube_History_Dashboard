@@ -8,6 +8,15 @@ import type { PreparedDataset } from './prepare.ts';
 import { computeWatched, selectViewings } from './select.ts';
 
 export { type KeyFigures, keyFigures, keyFiguresByYear } from './key-figures.ts';
+export {
+  type ChannelRow,
+  channelRows,
+  completion,
+  type MonthlySeries,
+  monthlySeries,
+  type VideoRow,
+  videoRows,
+} from './lists.ts';
 export { type PreparedDataset, prepareDataset } from './prepare.ts';
 export { computeWatched, periodBounds, selectViewings } from './select.ts';
 export { applySlices, type Slice, SliceSchema } from './slice.ts';

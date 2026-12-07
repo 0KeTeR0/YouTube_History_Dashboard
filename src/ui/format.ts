@@ -1,0 +1,97 @@
+/**
+ * French display of numbers, durations and days. Days are 'YYYY-MM-DD' strings or day numbers of the dataset
+ * (D-19): they are cut, never parsed. Only the instants of the sources (backup, dataset) go through Intl, once.
+ */
+import { dayOfNum, TIME_ZONE } from '../core/time.ts';
+
+const integer = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+
+export const formatNumber = (value: number) => integer.format(value);
+
+/** Watched time: "45 s", "12 min", "2 h 05", "4 480 h". */
+export function formatWatched(seconds: number): string {
+  const s = Math.round(seconds);
+  if (s < 60) return `${s} s`;
+  if (s < 3600) return `${Math.round(s / 60)} min`;
+  if (s < 36_000) {
+    const minutes = Math.round(s / 60);
+    return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`;
+  }
+  return `${formatNumber(Math.round(s / 3600))} h`;
+}
+
+/** Watched time in days, for the key figures: "187 jours". */
+export function formatDays(seconds: number): string {
+  const days = seconds / 86_400;
+  return `${formatNumber(days)} jour${Math.round(days) > 1 ? 's' : ''}`;
+}
+
+/** Duration of a video, like YouTube: "4:05", "1:02:09". */
+export function formatClock(seconds: number): string {
+  const s = Math.round(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rest = String(s % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${rest}` : `${m}:${rest}`;
+}
+
+/** Slider labels: "0", "30 s", "2 min", "1 h 30", "7 j". */
+export function formatStep(seconds: number): string {
+  if (seconds === 0) return '0';
+  if (seconds < 60) return `${seconds} s`;
+  if (seconds < 3600) return `${seconds / 60} min`;
+  if (seconds >= 86_400 && seconds % 86_400 === 0) return `${seconds / 86_400} j`;
+  const h = Math.floor(seconds / 3600);
+  const m = (seconds % 3600) / 60;
+  return m === 0 ? `${h} h` : `${h} h ${String(m).padStart(2, '0')}`;
+}
+
+/** 'YYYY-MM-DD' → 'DD/MM/YYYY'. */
+export function formatDay(day: string): string {
+  return `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+}
+
+export const formatDayNum = (dayNum: number) => formatDay(dayOfNum(dayNum));
+
+const MONTHS = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+
+export const monthName = (month: number) => MONTHS[month - 1] ?? String(month);
+
+/** "mars 2024". */
+export const formatMonth = (year: number, month: number) => `${monthName(month)} ${year}`;
+
+/** "74 %" (a bar or a share, 0–100). */
+export const formatPercent = (value: number) => `${formatNumber(value)} %`;
+
+const dateTime = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: TIME_ZONE,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** An instant of the sources: "07/12/2026 à 20:11" (Europe/Paris). */
+export function formatInstant(instant: string): string {
+  const parts: Record<string, string> = {};
+  for (const part of dateTime.formatToParts(new Date(instant))) parts[part.type] = part.value;
+  return `${parts.day}/${parts.month}/${parts.year} à ${parts.hour}:${parts.minute}`;
+}
+
+/** "1 vidéo", "2 vidéos". */
+export const plural = (count: number, one: string, many: string) =>
+  `${formatNumber(count)} ${count > 1 ? many : one}`;

@@ -7,9 +7,10 @@ Il lit la sauvegarde quotidienne de mon extension YT-Historian, en prépare un j
 l'affiche dans une page servie sur `localhost`. Rien ne quitte la machine, hormis les images de YouTube
 (miniatures, logos) et, si je le veux, quelques appels en lecture seule à la YouTube Data API.
 
-> **En construction.** La préparation des données et leur vérification sont en place (P0) ; l'interface arrive
-> phase par phase ([docs/02-PHASES.md](docs/02-PHASES.md)). L'ancien prototype React de ce dépôt est conservé à l'étiquette
-> `v0-prototype`.
+> **En construction.** La préparation des données, leur vérification (P0) et la coquille de l'interface (P1 :
+> réglages et filtres, listes, fiches, clic pour détailler, chiffres clés) sont en place ; les figures arrivent
+> phase par phase ([docs/02-PHASES.md](docs/02-PHASES.md)). L'ancien prototype React de ce dépôt est conservé à
+> l'étiquette `v0-prototype`.
 
 ## Prérequis
 
@@ -30,10 +31,32 @@ npm install
 npm start
 ```
 
-À venir (P1) : prépare `data/dataset.json` depuis la dernière sauvegarde si elle a changé, puis ouvre le
-tableau de bord dans Chrome.
+Ouvre le tableau de bord dans Chrome, en enchaînant :
 
-Préparer les données seulement (disponible) :
+1. la préparation de `data/dataset.json` depuis la dernière sauvegarde, si la sauvegarde ou le code ont changé
+   (environ 2 s ; la console le dit), avec son rapport ;
+2. le build de l'interface dans `dist/`, si ses sources ont changé ;
+3. le service de la page et du dataset sur `http://localhost:4173/` (le port suivant s'il est pris), sur cette
+   machine seulement ;
+4. l'ouverture de la page dans Chrome (le navigateur par défaut si Chrome est introuvable).
+
+`Ctrl+C` arrête le serveur. Au second lancement, sans nouvelle sauvegarde, il n'y a ni préparation ni build.
+Options : `npm start -- --backup <fichier>`, `-- --force` (tout refaire), `-- --no-open` (ne pas ouvrir Chrome),
+`-- --port <n>`.
+
+Dans le tableau de bord :
+
+- la **barre latérale** porte tous les réglages et filtres (période, temps regardé minimal, durée des vidéos,
+  vidéos disparues, méthode du temps regardé, visionnage sans barre, plafond) et le thème ; chaque filtre actif
+  y a sa pastille (un clic la retire). Ils s'appliquent à toutes les pages et sont gardés d'une visite à l'autre ;
+- **clic** sur une barre d'une figure ou une ligne d'un tableau : la liste des vidéos et des chaînes
+  correspondantes s'ouvre à droite ; un clic sur une vidéo ou une chaîne ouvre sa fiche ;
+- les pages **Les chaînes** et **Les vidéos** listent tout, triable par chaque colonne, avec recherche et filtre
+  « exactement / au moins / au plus n » ; la recherche du haut cherche une vidéo ou une chaîne par son nom ;
+- l'adresse de la page (fragment après `#`) garde la page et le panneau ouverts : Précédent et F5 les
+  retrouvent.
+
+Préparer les données seulement :
 
 ```
 npm run ingest
@@ -66,12 +89,23 @@ nul ». `-- --details` affiche aussi les chiffres.
   en place.
 - « Le dataset ne vient pas de … » (`verify`) : relancer `npm run ingest`, ou désigner la bonne sauvegarde avec
   `--backup`.
+- `npm start` dit « Préparation impossible … On ouvre le dataset déjà préparé » : la sauvegarde manque ou est
+  invalide (voir ci-dessus) ; le tableau de bord montre les données de la préparation précédente.
+- La page affiche « Pas encore de données », « Dataset illisible », « Dataset d'une autre version » ou « Dataset
+  invalide » : lancer la commande qu'elle indique (`npm run ingest`, ou `npm run ingest -- --force`), puis
+  recharger la page (F5).
+- « Serveur local injoignable » : la fenêtre de `npm start` a été fermée ; le relancer.
+- Des chiffres inattendus : regarder les pastilles de la barre latérale (un filtre ou un réglage oublié) ; « Tout
+  retirer » revient aux réglages par défaut.
+- La durée de chaque changement de réglage s'affiche dans la console de Chrome (F12), en messages de débogage
+  « [YoHiDa] ».
 
 ## Développement
 
 ```
-npm run dev            serveur de développement de l'interface (localhost)
+npm run dev            serveur de développement de l'interface (localhost, sert aussi le dataset)
 npm run build          build de l'interface dans dist/ (sans aucune donnée)
+npm run preview        sert dist/ et le dataset sur localhost
 npm test               npm run typecheck      npm run lint
 ```
 

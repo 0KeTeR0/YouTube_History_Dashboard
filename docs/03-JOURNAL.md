@@ -142,3 +142,78 @@ la session P0).
 
 Points ouverts pour la suite :
 - Consignes P2 à P8 : à relire après la revue de chaque phase, comme celle-ci.
+
+## 2026-12-08 — P1 — coquille de l'interface
+
+Branche / commits : `feat/p1-coquille` (depuis `ece4d56`) : un commit de code et de tests, un commit de
+documentation ; fusion `--no-ff` dans `main` en local, **pas poussée** (D-32).
+
+Fait :
+- Maquette statique (données inventées, hors du dépôt) puis validation : mise en page D-41, accent passé au rouge
+  de YouTube à ma demande ; complétion par la barre de chaque visionnage (D-42), après comparaison de `bar` et
+  `lastBar` sur mes chaînes (chiffres dans `private/`). Pastilles des réglages (D-43), fiches qui suivent les
+  filtres (D-44), filtre « n » par liste (D-45), acceptés avec la maquette.
+- `npm start` (`tools/start.ts`, `src/serve/`, D-47) : préparation de P0 avec son rapport et un message quand
+  elle refait le dataset, repli sur l'ancien dataset en le disant, build si l'empreinte de l'interface a changé,
+  `vite preview` sur `localhost:4173`, Chrome. Intergiciel du dataset dans le serveur de dev et la
+  prévisualisation, fichiers personnels refusés par le serveur de dev, politique de sécurité du contenu (D-48).
+- Interface (`src/ui/`) : chargement validé et un écran par échec ; état en signaux (D-46), réglages persistés
+  (01 §6.3, version 1 : section `ui`, enveloppe, lecture tolérante, écriture stricte), route et pile du panneau
+  dans le fragment de l'URL ; barre latérale complète avec pastilles et thème ; navigation entre les 7 pages
+  (pages à venir annoncées) ; accueil provisoire (chiffres clés au total et par année, figure ECharts cliquable,
+  bandeau des doublons) ; listes des vidéos et des chaînes virtualisées (tri par colonne, filtre « n »,
+  recherche, liens vers YouTube) ; panneau « détailler », recherche globale ; fiches chaîne et vidéo (partie
+  sauvegarde) ; composant ECharts commun (thème, redimensionnement, clic → tranche).
+- Couche de requêtes : `lists.ts` (lignes des listes et des fiches, complétion, série mensuelle).
+- Tests (121 de plus, 214 en tout) : réglages (lecture tolérante, valeurs refusées, stockage qui refuse),
+  routage (tranches, pile, fragment dans les deux sens), pastilles, lignes des listes et complétion, tri et
+  filtres, listes virtualisées, panneau « détailler », fiches, composant ECharts (factice), écrans de chargement
+  (un par code), intergiciel (seul `data/dataset.json`, casse, `..`, méthodes), build sans dataset dans `dist/`,
+  empreinte du build, repli de `npm start`, recherche de Chrome.
+- En réel, dans le navigateur intégré (Chrome), sur ma sauvegarde : `npm start` depuis rien (sans dataset ni
+  `dist/`) puis une seconde fois sans préparation ni build ; chiffres de l'accueil égaux à ceux de P0 ; chaque
+  réglage et filtre change les chiffres de la page et du panneau, montre sa pastille, se retire par elle et
+  survit à un rechargement (avec le panneau ouvert) ; clic sur une barre et sur une ligne → liste ; fiches,
+  pile et Échap ; recherche ; thèmes clair et sombre ; écrans « dataset absent » et « illisible » ; serveur de
+  dev : dataset servi, fichiers de `private/`, `data/` (par `/@fs/` aussi), notes de cadrage et `.git` refusés
+  (403) ; un `npm start` réel a trouvé et lancé Chrome. Mesures (`private/`) : dataset reçu en moins de 0,2 s et
+  validé dans Chrome en 0,3 à 0,6 s, préparé en moins de 0,1 s ; un changement de filtre
+  recalcule et rend la page en quelques dizaines de ms, listes complètes comprises ; défilement d'environ 10 ms
+  par pas.
+
+Problèmes rencontrés (et résolution ou contournement) :
+- Mesure des 200 ms : le panneau du navigateur intégré n'était pas à l'écran, la page tournait en arrière-plan
+  et `requestAnimationFrame` ne venait pas (une première mesure à plus d'une seconde n'était que cette attente).
+  Mesure refaite sans attendre d'image (clic puis allers-retours MessageChannel) : recalcul et rendu ; le dessin
+  du canvas d'ECharts n'est pas compté. La page écrit à chaque changement la durée jusqu'au dessin dans la
+  console (« [YoHiDa] … »), lisible quand la page est à l'écran.
+- Tableau virtualisé et accessibilité : Biome refusait des `div` à rôles de tableau et une ligne vide servant de
+  cale ; tableau en éléments `table` mis en grille par le CSS, hauteur totale donnée par une variable CSS et un
+  pseudo-élément ; le clic de ligne garde, au clavier, le bouton du titre.
+- ECharts 6 a abandonné `grid.containLabel` (message en console) : `outerBoundsMode: 'same'` et
+  `outerBoundsContain: 'axisLabel'`.
+- `noDescendingSpecificity` de Biome signalait des faux positifs dans le CSS imbriqué : coupée pour le CSS (D-49).
+- Le bundle (ECharts, zod, Preact) dépasse 500 Ko : seuil d'avertissement porté à 1 000 Ko, sans découpage (servi
+  depuis la machine).
+- Modifier `src/core/settings.ts` et `src/ingest/ingest.ts` change l'empreinte du code de préparation : le
+  premier `npm start` a refait le dataset, comme prévu (D-38).
+
+Décisions : D-41 à D-49.
+
+Non vérifié en réel :
+- La durée jusqu'au dessin des figures (voir plus haut) ; à lire dans la console de Chrome, page à l'écran.
+- L'onglet ouvert par `npm start` dans mon Chrome (le processus est lancé ; je ne l'ai pas vu à l'écran).
+- Le repli de `npm start` sur l'ancien dataset quand la sauvegarde manque ou est invalide (testé sur fixtures).
+- Les écrans « autre version », « invalide », « serveur injoignable » et « réponse du serveur » (testés en
+  composants ; « absent » et « illisible » vus en réel).
+- La CI GitHub (rien n'est poussé).
+
+Points ouverts pour la suite :
+- P2 : l'accueil provisoire (`src/ui/pages/Overview.tsx`) laisse la place aux figures du §3 ; le composant
+  `Chart` (clic → tranche, `stack` dans le panneau) et `barOption` servent de modèle ; ajouter les tranches et
+  les modules ECharts nécessaires (calendrier, ligne, zoom) dans `Chart.tsx`.
+- P4 : la consigne (point 3) demande encore de choisir la règle de complétion : c'est fait (D-42), à reprendre
+  par la relecture de l'orchestration. `lastBar` reste dans le dataset sans servir.
+- Les fiches et la recherche suivent les filtres (D-44) : P5 dira si l'histoire d'une chaîne fait exception.
+- Le fichier `.claude/launch.json` (configurations du navigateur intégré pour `npm start` et `npm run dev`) est
+  resté hors de git, comme réglage local.
