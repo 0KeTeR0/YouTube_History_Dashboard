@@ -1,0 +1,58 @@
+# 03 — Journal des sessions
+
+> Une entrée par session, la plus récente en bas. Obligatoire avant de terminer (CLAUDE.md), **sans donnée
+> personnelle** (D-25). Modèle :
+>
+> ```
+> ## AAAA-MM-JJ — Phase — titre court
+> Branche / commits :
+> Fait :
+> Problèmes rencontrés (et résolution ou contournement) :
+> Décisions (D-xx) :
+> Non vérifié en réel :
+> Points ouverts pour la suite :
+> ```
+
+## 2026-12-07 — Orchestration — lancement de YT-HD
+
+Branche / commits : `main`, un commit de lancement après `bef840f` (dernier commit du prototype, étiqueté
+`v0-prototype`).
+
+Fait :
+- Lecture du cadrage (notes locales, hors de git) et du modèle YT-Historian : `CLAUDE.md`, 01 à 03, consignes des
+  phases, code à recopier (`model.ts`, `backup.ts`, `watch-days.ts`, `data-api.ts`, `backup-report.ts`, commit
+  `fc9ade9`). Le correctif des doublons de YT-Historian (D-76, D-77) est fusionné dans son `main`.
+- Découpage en phases P0 à P8 proposé et validé (D-31) ; règle de la barre pour une vidéo vue plusieurs fois
+  choisie (D-17).
+- Documentation : `CLAUDE.md`, `README.md`, 01 (architecture, couche de requêtes, vocabulaire, décisions D-01 à
+  D-32, garde-fous, contrats proposés), 02 (phases et critères), 03, 04 (sources de données et code à recopier),
+  05 (catalogue validé, sans données personnelles), consignes `docs/prompts/P0` à `P8`.
+- Squelette : `package.json` (Node ≥ 26 ; scripts `start`, `ingest`, `dev`, `build`, `preview`, `test`,
+  `typecheck`, `lint`), TypeScript 7 strict, Vite 8, Preact 11, `@preact/signals` 2, ECharts 6, zod 4, Vitest 5,
+  Biome 2 (versions de YT-Historian quand elles existent) ; page minimale ; `start` et `ingest` disent qu'ils
+  arrivent en P0 et P1 ; test des garde-fous de `.gitignore` ; CI GitHub Actions sous Windows. `npm install`,
+  typecheck, lint, test et build verts.
+- Git : ce dossier devient la copie de travail du dépôt ; `bef840f` étiqueté `v0-prototype` ; le nouveau code
+  remplace le prototype par un commit normal sur `main`.
+
+Problèmes rencontrés (et résolution ou contournement) :
+- Les notes de cadrage contiennent mes chiffres et des noms de chaînes : elles restent hors de git
+  (`.gitignore`), et 04 et 05 les reprennent en ordres de grandeur, avec des exemples inventés.
+- Le dossier du projet existait déjà, avec les notes de cadrage : il est relié au dépôt sans y extraire l'ancien
+  code (branche `main` placée sur `origin/main`, index seul) ; le commit de lancement retire les fichiers du
+  prototype et ajoute le squelette.
+- Biome 2.6.10 installé alors que le schéma de la configuration (repris de YT-Historian) visait 2.6.9 : aligné
+  sur 2.6.10.
+
+Décisions : D-01 à D-16 (cadrage), D-17 à D-32.
+
+Non vérifié en réel : tout (aucune fonction encore construite) ; la CI ne tourne qu'après le premier push.
+
+Points ouverts pour la suite :
+- P0 : cas limites de D-17 (relevé le jour même d'un visionnage, plusieurs relevés, relevé `null`, position du
+  suivi sans `percent`) ; contrat du dataset (01 §6.2) à figer.
+- Doublons (D-30) : ma dernière sauvegarde est peut-être antérieure à la mise à jour de mon extension
+  quotidienne ; P0 le verra au comptage.
+- Les consignes P1 à P8 sont écrites d'avance : l'orchestration les relit après la revue de chaque phase.
+- Si YT-Historian change le format de sa sauvegarde, la préparation le refusera : reporter les schémas (D-26).
+- Anonymisation éventuelle des notes de cadrage avant de les publier : repoussée (D-25).

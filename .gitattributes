@@ -1,2 +1,20 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# LF partout dans le dépôt, quel que soit le réglage core.autocrlf de la machine
+* text=auto eol=lf
+
+# Scripts Windows en CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binaires
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.db binary
+*.sqlite binary
+*.zip binary

@@ -1,0 +1,345 @@
+# 01 — Architecture de YouTube History Dashboard
+
+> Décisions prises le 07/12/2026 en session d'orchestration, à partir du cadrage du 04 au 07/12 (notes locales
+> hors de git). Ce document est la référence : intention (§1), architecture et couche de requêtes (§2),
+> vocabulaire (§3), journal des décisions (§4), garde-fous (§5), contrats (§6), organisation (§7). En cas d'écart
+> avec le code, le code fait foi, puis le journal des décisions ; corriger l'écart dans la même session.
+> **Dépôt public** : rien ici ne décrit mes données en chiffres ni en noms (D-25).
+
+## 1. Intention
+
+YouTube ne montre son historique que comme une longue liste. YT-Historian, mon extension, le collecte déjà
+chaque jour, propre et enrichi, et en fait une sauvegarde. **YT-HD en fait un tableau de bord** : voir d'un coup
+d'œil ce que je regarde, quand, combien de temps, et ma relation avec chaque chaîne.
+
+| Partie | Contenu (sections de `05-CATALOGUE.md`) |
+|---|---|
+| Barre latérale | Réglages et filtres globaux, visibles en permanence avec une pastille par filtre actif (§1) |
+| Navigation commune | Clic pour détailler sur tout élément d'une figure, listes triables et filtrables, fiches chaîne et vidéo, recherche, liens vers YouTube (§2) |
+| Vue d'ensemble | Nuage des logos, chiffres clés, moyennes, jour le plus actif (§3) |
+| Le temps | Calendrier, timeline zoomable, heures et jours, séances, séries, course des chaînes (§4) |
+| Les chaînes | Listes, classements, découvertes, rétention, concentration (§5) |
+| Ma relation avec les chaînes | Badges, histoires, fidélité, ères, durée de vie, chemins de découverte (§6) |
+| Les vidéos | Plus revues, extrêmes, durées, âge au visionnage, complétion (§7) |
+| Mon année YouTube | Une rétrospective par année (§8) |
+| Thèmes et langues | Catégories, sujets, langues, par la Data API (§9) |
+
+Le prototype de ce dépôt (React 19, Recharts, Tailwind, shadcn ; commit `bef840f`, étiquette `v0-prototype`) est
+abandonné : il lisait le Takeout et son onglet Timeline mettait 2 à 3 s à chaque filtre (dates reformatées dans
+chacun des calculs de la page, milliers d'éléments SVG). Rien n'en est porté ; seule sa liste d'idées a nourri le
+catalogue.
+
+Hors périmètre : Shorts (D-02), posts et publicités (D-03), historique des recherches (D-10), autres navigateurs
+que Chrome, mobile, hébergement en ligne, toute écriture sur mon compte YouTube, toute modification de la
+sauvegarde ou de YT-Historian (D-08).
+
+## 2. Architecture
+
+```mermaid
+flowchart LR
+  BK["Téléchargements\YT-Historian\<br/>*.yth-backup.json.gz<br/>(sauvegarde quotidienne)"]
+  TK["Export Takeout<br/>watch-history.json<br/>(facultatif, P8)"]
+  API["YouTube Data API v3<br/>(clé .env, lecture seule, P7)"]
+  subgraph NODE["Préparation : Node 26 (src/ingest, tools/)"]
+    ING["ingest : lecture zod,<br/>normalisation, contrôles"]
+    CACHE[("data/api-cache/")]
+  end
+  DS[("data/dataset.json")]
+  subgraph UI["Interface : Chrome (Vite + Preact)"]
+    LOAD["chargement<br/>+ validation zod"]
+    Q["couche de requêtes<br/>filtres + tranche"]
+    VIEWS["pages, figures ECharts,<br/>listes, fiches"]
+  end
+  BK --> ING
+  TK -.-> ING
+  ING <--> CACHE
+  CACHE <-.-> API
+  ING --> DS
+  DS -- "servi par Vite sur localhost (D-20)" --> LOAD
+  LOAD --> Q --> VIEWS
+  VIEWS -- "réglages, filtres, clic" --> Q
+```
+
+| Partie | Rôle |
+|---|---|
+| **Préparation** (Node 26, `npm run ingest`, lancée aussi par `npm start`) | Trouve la dernière sauvegarde, la valide avec les schémas recopiés de YT-Historian, la normalise en vidéos, chaînes et **visionnages** (§3) avec tous les champs de date précalculés, applique la barre au visionnage qu'elle suit (D-17), compte les anomalies (doublons, vidéos disparues, visionnages sans heure), puis écrit `data/dataset.json`. P7 y ajoute la Data API (par le cache disque), P8 l'heure tirée d'un Takeout |
+| **`data/dataset.json`** | Contrat entre les deux mondes (§6.2) : versionné, validé à l'écriture et au chargement, jamais commité, jamais dans `dist/` |
+| **Interface** (Chrome, Vite + Preact + `@preact/signals` + ECharts + CSS natif) | Charge le dataset, garde réglages et filtres dans des signaux, calcule chaque figure par la couche de requêtes, en mémoire (D-19). Aucun serveur applicatif : Vite ne fait que servir les fichiers et le dataset sur localhost |
+| **Recalcul indépendant** (`tools/`, P0) | Refait les chiffres clés directement depuis la sauvegarde brute, par des boucles simples, sans le code de la couche de requêtes ; l'écart doit être nul (méthode de `backup-report.ts` de YT-Historian) |
+
+Code (à créer par les phases) :
+
+| Dossier | Contenu |
+|---|---|
+| `src/core/` | Logique pure, partagée par Node et le navigateur : schémas recopiés de la sauvegarde (`backup/`), contrat du dataset (`dataset.ts`), dates et fuseau (`time.ts`), temps regardé (`watch-time.ts`), réglages (`settings.ts`), couche de requêtes (`query/`) |
+| `src/ingest/` | Node seulement : recherche et lecture de la sauvegarde, normalisation, rapport de contrôle ; P7 client et cache de la Data API ; P8 lecture du Takeout |
+| `src/ui/` | Interface : `main.tsx`, `App.tsx`, état (`state/`), composants (`components/`), pages (`pages/`), figures (`charts/`), styles |
+| `tools/` | Points d'entrée Node fins : `start.ts`, `ingest.ts`, recalcul indépendant |
+| `test/` | Tests Vitest ; fixtures **synthétiques** dans `test/fixtures/` (D-24, D-25) |
+
+### 2.1 Préparation des données (`npm run ingest`, `npm start`)
+
+1. **Trouver la sauvegarde** : `*.yth-backup.json.gz` dans `%USERPROFILE%\Downloads\YT-Historian\`
+   (« Téléchargements » dans l'Explorateur ; jamais `YT-Historian-dev\`, celui du build de dev de l'extension).
+   Les noms tournent (`yt-historian-auto-1` à `-3`, D-31 de YT-Historian) : la plus récente est celle dont le
+   `createdAt` interne est le plus récent. Option `--backup <fichier>` pour en désigner une.
+2. **Valider** tout le fichier avec les schémas zod recopiés (§6.1). Une version de format inconnue est refusée
+   avec un message clair (« YT-Historian a changé son format : mettre à jour la copie des schémas »).
+3. **Normaliser** selon le vocabulaire (§3) : un visionnage par vidéo et par jour local ; heure de la première
+   ouverture exacte ; barre du visionnage (D-17) ; jour, numéro de jour, heure, jour de semaine, année, mois
+   précalculés (D-19).
+4. **Contrôler** et compter : doublons (D-30), vidéos disparues, visionnages sans heure, durées au-delà du
+   plafond, références orphelines. Le rapport s'affiche en console et va dans le dataset (`report`).
+5. **Compléter** (P7) par la Data API, au travers du cache disque (§6.4) ; (P8) par l'heure d'un Takeout.
+6. **Écrire** `data/dataset.json` (fichier temporaire puis renommage) avec l'empreinte de ses sources : la
+   sauvegarde, le cache, le Takeout et la version du code de préparation. Si rien n'a changé, rien n'est réécrit.
+7. `npm start` enchaîne : préparation si besoin, build de l'interface si les sources de l'interface ont changé,
+   puis service de `dist/` et du dataset sur `localhost`, et ouverture de la page dans Chrome (P1).
+
+### 2.2 Interface
+
+- Une page, Chrome récent seulement (pas de polyfill ni de préfixe), CSS natif (variables, `color-scheme`,
+  thème clair et sombre), routage par le fragment de l'URL sans dépendance (D-22).
+- État : signaux `dataset`, `settings` (réglages, filtres globaux), `slice` (tranche cliquée) ; chaque figure
+  dérive ses données par `computed` à partir de la couche de requêtes. Réglages et filtres persistés dans le
+  `localStorage` (§6.3).
+- Figures : un composant Preact commun autour d'ECharts (import par modules, rendu canvas : création, thème,
+  redimensionnement, destruction, clic → tranche) (D-23). Listes longues virtualisées sans dépendance.
+- Images : miniatures (`i.ytimg.com`) et logos (`avatarUrl` de la sauvegarde) chargés depuis les serveurs
+  d'images de YouTube ; liens vers youtube.com ouverts par moi. Aucune autre requête vers l'extérieur.
+
+### 2.3 Couche de requêtes
+
+Toute figure, liste ou fiche passe par la même chaîne de fonctions pures (`src/core/query/`), testées en Node :
+
+```text
+dataset ─▶ temps regardé de chaque visionnage selon les réglages (méthode, sans barre, plafond : §3)
+        ─▶ filtres globaux (période, temps regardé minimal, durée des vidéos, vidéos disparues)
+             ─▶ visionnages retenus  ─────────────────────────────▶ agrégats d'une figure
+        ─▶ + tranche cliquée (jour, semaine, mois, année, chaîne, vidéo, heure × jour, badge…)
+             ─▶ sous-ensemble  ─▶ liste des vidéos ou des chaînes (tri, filtre « exactement / au moins / au
+                                  plus n vidéos vues »)
+```
+
+- **Tranche** : un descripteur sérialisable (`{ kind: 'day', day: '2024-03-12' }`,
+  `{ kind: 'channel', channelId }`…), combinable, produit par le clic sur une figure et consommé par la liste
+  « détailler ». Le même descripteur peut décrire une figure pré-filtrée (fiche d'une chaîne).
+- Les visionnages retenus se calculent **une fois** par changement de réglages ou de filtres ; chaque figure
+  mémorise ses agrégats sur cette sélection.
+- Chaque figure dit quels filtres globaux elle suit (par défaut : tous) ; une exception (le calendrier montre une
+  année entière, par exemple) est écrite à côté de la figure et dans 02.
+- **Cible de performance** : un changement de filtre recalcule et redessine la page affichée en **moins de
+  200 ms** sur mon PC (mesure notée au journal par P1, puis tenue par chaque phase).
+
+## 3. Vocabulaire
+
+| Terme | Définition |
+|---|---|
+| **Vidéo** | Une vidéo de la sauvegarde (jamais un Short, D-02) : identifiant, titre, chaîne, durée, date de publication, sorte (`video`, `live`, `music`, `unknown`) |
+| **Vidéo disparue** | Vidéo sans chaîne ni durée : supprimée ou privée avant d'avoir été enrichie (de l'ordre de 10 % des vidéos). Ses visionnages comptent, mais pour un temps regardé nul ; un filtre global les inclut ou non |
+| **Chaîne** | Une chaîne de la sauvegarde, avec son nom et son logo (`avatarUrl`) |
+| **Ouverture** | Un instant exact de la sauvegarde (Takeout, suivi de lecture de YT-Historian). Le Takeout note chaque ouverture d'une vidéo, plusieurs le même jour |
+| **Visionnage** | **Une vidéo × un jour local** (fuseau Europe/Paris, D-16, D-28), quelle que soit la source : les ouvertures et l'entrée « jour » de la synchro d'une même vidéo le même jour local n'en font qu'un |
+| **Heure connue** | Le visionnage a au moins une ouverture exacte ; son heure est celle de sa **première ouverture** du jour. Sinon il n'a que le jour (synchro de l'historique) |
+| **Couverture de l'heure** | Part des visionnages retenus qui ont l'heure. Toute figure qui dépend de l'heure n'utilise que ceux-là et **affiche sa couverture** (« heure connue pour x % des visionnages de la période », D-13) |
+| **Barre** | La progression rouge relevée par YouTube, de 10 à 100 (« 10 % » veut dire « entre 0 et 10 % »). Elle décrit la dernière reprise d'une vidéo : une barre relevée vaut pour le **dernier visionnage de la vidéo qui précède le relevé** ; un visionnage sans relevé avant le visionnage suivant de la même vidéo est **sans barre** (D-17) |
+| **Temps regardé** d'un visionnage | Méthode « durée des vidéos » : `min(durée, plafond)`. Méthode « effectivement regardé » : `min(durée × barre / 100, plafond)` ; sans barre : la durée entière (défaut) ou 0, selon le réglage (D-04, D-09, D-18). Durée inconnue (vidéo disparue) : 0 |
+| **Plafond** | Temps regardé maximal compté pour un visionnage, 3 h par défaut, réglable : il neutralise les directs et flux continus dont la durée connue est absurde (D-09) |
+| **Découverte** d'une chaîne | Le jour de son premier visionnage (sur tout l'historique) |
+| **Période** | Filtre global sur le jour des visionnages : tout, une année, les 12 derniers mois, une plage libre |
+| **Filtres globaux** | Période, temps regardé minimal par visionnage, durée des vidéos (min–max), vidéos disparues incluses ou non : s'appliquent à toutes les pages |
+| **Tranche** | Ce qu'un clic désigne dans une figure (un jour, une barre, une chaîne, une case) : §2.3 |
+
+## 4. Journal des décisions
+
+D-01 à D-13 reprennent les décisions C-01 à C-13 du cadrage (04 au 07/12/2026) ; D-14 à D-16 ses propositions
+validées ; la suite vient de la session d'orchestration.
+
+| # | Date | Décision | Raison |
+|---|---|---|---|
+| D-01 | Cadrage | **Source principale : la sauvegarde de YT-Historian**, la plus récente de `Téléchargements\YT-Historian\*.yth-backup.json.gz` (format versionné, §6.1), choisie par son `createdAt` interne (les noms des sauvegardes automatiques tournent) | Déjà nettoyée, enrichie (durées, logos), avec la progression ; mise à jour chaque jour par la synchro de l'extension (C-01) |
+| D-02 | Cadrage | **Pas de Shorts** | Je ne m'en sers pas ; YT-Historian ne les collecte pas (C-02) |
+| D-03 | Cadrage | **Posts et publicités ignorés** | Ils ne m'intéressent pas ; absents de la sauvegarde, écartés à la lecture d'un Takeout (C-03) |
+| D-04 | Cadrage | **Temps regardé : deux méthodes au choix dans les réglages**, « durée des vidéos » (plafonnée) et « effectivement regardé » (barre rouge) | La durée brute est dominée par quelques directs aux durées absurdes ; la barre manque pour une partie de l'historique (C-04, 04-SOURCES) |
+| D-05 | Cadrage | **Stack** : préparation en Node 26 + TypeScript ; interface Vite + TypeScript + Preact + `@preact/signals` + **Apache ECharts** + CSS natif (Chrome seulement) ; zod ; Vitest, Biome. Dépendances d'exécution : `preact`, `@preact/signals`, `echarts`, `zod` | Mêmes outils que YT-Historian ; ECharts dessine en canvas et fournit calendrier, course de barres, zoom et clic pour détailler (C-05) |
+| D-06 | Cadrage | **Organisation de YT-Historian** : `CLAUDE.md`, `docs/01-ARCHITECTURE` (journal D-xx), `02-PHASES`, `03-JOURNAL`, `prompts/Px`, une session par phase, orchestration dans une session dédiée | Méthode éprouvée sur YT-Historian (C-06) |
+| D-07 | Cadrage | **Dépôt GitHub existant** `0KeTeR0/YouTube_History_Dashboard` (public) : l'ancien code est étiqueté **`v0-prototype`** (commit `bef840f`), le nouveau arrive sur `main` par des commits normaux, sans réécrire l'historique | Garder le nom et l'historique (C-07) |
+| D-08 | Cadrage | **Les anomalies de collecte se corrigent dans YT-Historian**, pas ici : le tableau de bord lit la sauvegarde telle quelle et se contente de signaler un doublon s'il en voit (D-30) | La base de YT-Historian est la source de vérité ; ses statistiques profitent aussi de la correction (C-08 ; correctif fait le 05/12 : D-76 et D-77 de YT-Historian) |
+| D-09 | Cadrage | **Réglages du temps regardé** : un visionnage sans barre compte comme **vu en entier** par défaut, avec un réglage pour l'inverse (non regardé) ; le **plafond** par visionnage (3 h par défaut) se règle facilement | La barre manque pour toutes les vues anciennes ; le choix reste visible et réversible (C-09) |
+| D-10 | Cadrage | **Historique des recherches hors périmètre** | Pas utile (C-10) |
+| D-11 | Cadrage | **Dossier du projet : `%USERPROFILE%\Desktop\Vrac_\YT_HD`**, copie de travail du dépôt de D-07. L'ancien clone `Desktop\YouTube_History_Dashboard` ne sert plus et n'est jamais modifié | Dossier préparé pour le projet (C-11) |
+| D-12 | Cadrage | **Catalogue des figures et données validé** ; sa version sans données personnelles est `docs/05-CATALOGUE.md`, qui fait foi pour les phases | La liste d'origine ne suffisait pas (C-12) |
+| D-13 | Cadrage | **Heure des visionnages** : pas d'import Takeout dans YT-Historian. Les figures qui demandent l'heure (journée, carte heure × jour, séances, chemins de découverte) n'utilisent que les visionnages à l'heure connue et **affichent leur couverture**. L'import Takeout de YT-HD est une **phase facultative, après le cœur** (P8) : il ne fait que donner l'heure exacte aux visionnages « jour » (même vidéo, même jour, tolérance UTC de D-76 de YT-Historian), **sans en ajouter** | YT-Historian est continu, le Takeout ponctuel, et seul YT-HD a besoin de l'heure. Depuis que YT-Historian n'importe plus de Takeout, l'heure manque pour environ la moitié des visionnages récents, et ceux qui l'ont viennent tous de Chrome (biais) (C-13) |
+| D-14 | Cadrage | **YouTube Data API** seulement pour ce qui manque à la sauvegarde : vues, likes, nombre total de vidéos et abonnés d'une chaîne, catégorie, sujets et langue des vidéos (quelques centaines d'unités, une fois). Clé dans `.env`, réponses gardées sur disque : le quota n'est jamais dépensé deux fois pour la même vidéo ou chaîne | Proposition validée au cadrage |
+| D-15 | Cadrage | **Préparation hors du navigateur** : `npm start` lit la sauvegarde, prépare `data/dataset.json` (jamais commité) si une source a changé, puis lance l'interface | Proposition validée au cadrage ; l'interface ne parse jamais la sauvegarde |
+| D-16 | Cadrage | **Un visionnage = une vidéo × un jour local** (Europe/Paris), quelle que soit la source | Le Takeout compte chaque ouverture, la synchro une entrée par jour : seule l'unité « jour » est commune (anomalie C, 04-SOURCES) |
+| D-17 | 07/12/2026 | **Barre et visionnages multiples** : une barre relevée vaut pour le **dernier visionnage de la vidéo qui précède le relevé** ; les visionnages plus anciens de la vidéo, sans relevé avant le visionnage suivant, sont « sans barre » et suivent D-09. Les cas limites (relevé le jour même d'un visionnage, plusieurs relevés entre deux visionnages) sont fixés et testés par P0 | Mon choix : la barre ne décrit que la dernière reprise ; l'appliquer à tous les visionnages ferait compter pour 10 % une ancienne vue entière |
+| D-18 | 07/12/2026 | **Formule du temps regardé** (§3) : `min(durée, plafond)` ou `min(durée × barre / 100, plafond)` ; le plafond borne le temps **compté** pour un visionnage ; durée inconnue = 0 | Lecture littérale du catalogue (« durée × barre rouge, plafonnée ») ; une vidéo sans durée ne peut pas donner de temps |
+| D-19 | 07/12/2026 | **Partage du travail** : la préparation (Node) normalise et précalcule tous les champs de date (jour, numéro de jour, heure, jour de semaine, mois, année) ; l'interface calcule **tous les agrégats en mémoire**, à la demande, sans jamais analyser une date dans une boucle. Aucun agrégat n'est précalculé dans le dataset | Les agrégats dépendent des réglages et des filtres ; quelques dizaines de milliers de visionnages se parcourent en quelques millisecondes ; la lenteur du prototype venait des dates reformatées à chaque calcul |
+| D-20 | 07/12/2026 | **Dataset servi par Vite** depuis `data/` (intergiciel du serveur de dev et de la prévisualisation), à une adresse fixe ; jamais copié dans `public/` ni dans `dist/`. Serveurs liés à `localhost` seulement | `dist/` reste sans donnée ; rien n'est exposé sur le réseau |
+| D-21 | 07/12/2026 | **Couche de requêtes** pure dans `src/core/query/` (§2.3) : réglages → temps regardé, filtres globaux → visionnages retenus, tranche → sous-ensemble, puis agrégats ou listes ; cible de moins de 200 ms par changement de filtre | Une seule voie de calcul, testable en Node et réutilisable par le recalcul de contrôle |
+| D-22 | 07/12/2026 | **État de l'interface** : signaux de `@preact/signals` ; réglages et filtres dans le `localStorage` (zod, lecture tolérante section par section, §6.3) ; page courante dans le fragment de l'URL, routage maison sans dépendance | D-05 limite les dépendances d'exécution à quatre |
+| D-23 | 07/12/2026 | **ECharts importé par modules** (`echarts/core` et les seuls graphiques utilisés), rendu canvas, derrière un composant Preact commun ; listes longues virtualisées sans dépendance | Taille du bundle ; un seul endroit pour le thème, le redimensionnement et le clic |
+| D-24 | 07/12/2026 | **Tests** : Vitest ; composants avec happy-dom et `@testing-library/preact` (dépendances de développement ajoutées par P1, versions de YT-Historian) ; fixtures **synthétiques**, construites par des fonctions de test, jamais tirées de mes données | Dépôt public (D-25) ; des cas limites écrits exprès (fuseau, changement d'heure, minuit UTC) |
+| D-25 | 07/12/2026 | **Dépôt public** : aucune donnée personnelle dans le dépôt (code, tests, docs, commits) : ni chiffre de mon historique, ni titre, nom de chaîne ou identifiant réel. Mesures sur mes données dans `private/` (ignoré par git). Mes notes de cadrage (`CADRAGE.md`, `FONCTIONNALITES.md`, `analyses/`, `briefs/`) restent hors de git ; leur anonymisation éventuelle est repoussée | Le dépôt est public ; les phases ont besoin des règles, pas de mes chiffres |
+| D-26 | 07/12/2026 | **Code de YT-Historian recopié**, pas importé : schémas de la sauvegarde, règles de jour, client Data API, méthode du recalcul indépendant ; l'en-tête de chaque fichier recopié cite le fichier et le commit d'origine ; adaptations notées (04-SOURCES §5) | Deux projets indépendants ; une évolution de YT-Historian se reporte consciemment (D-01 : une version de format inconnue est refusée) |
+| D-27 | 07/12/2026 | **Node 26 exécute le TypeScript directement** (`node tools/x.ts`) : imports relatifs avec l'extension `.ts`, syntaxe effaçable seulement (`erasableSyntaxOnly`) | Comme D-34 de YT-Historian : pas d'étape de build pour la préparation |
+| D-28 | 07/12/2026 | **Fuseau fixe Europe/Paris** pour le jour local, écrit dans le dataset (`timeZone`) ; pas celui du système | Le vocabulaire le fixe (D-16) ; le résultat ne dépend pas de la machine |
+| D-29 | 07/12/2026 | **Clé de la Data API** dans `.env` (`YOUTUBE_API_KEY`), lue par Node seulement, jamais préfixée `VITE_` ; budget de quota (§5.3) ; une session n'appelle l'API qu'avec mon accord | La clé n'atteint jamais le navigateur ni le dépôt ; le quota est limité |
+| D-30 | 07/12/2026 | **Doublons signalés, pas retirés** (D-08) : la préparation compte les jours de synchro qu'un visionnage du Takeout couvre (son jour local ou son jour UTC, règle de `watch-days.ts` de YT-Historian) ; le rapport et un bandeau de l'interface les signalent, sans les retirer | YT-Historian les retire depuis sa base version 3 ; une sauvegarde plus ancienne les contient encore, et le tableau de bord ne corrige pas la source |
+| D-31 | 07/12/2026 | **Phases P0 à P8** (02-PHASES) : données et couche de requêtes ; coquille ; accueil et calendrier ; heures et séances ; chaînes et vidéos ; relation avec les chaînes ; rétrospective ; Data API ; Takeout facultatif | Découpage validé le 07/12 |
+| D-32 | 07/12/2026 | **Git** : une branche par phase, fusion dans `main` en fin de phase verte ; **push seulement avec mon accord** ; CI GitHub Actions sous Windows (typecheck, lint, test, build), sans aucune donnée | Dépôt public : rien ne part sans que je l'aie vu |
+
+## 5. Garde-fous
+
+### 5.1 Vie privée et dépôt public
+
+- Jamais commités (`.gitignore`, test `test/repo-guards.test.ts`) : `data/` (dataset, cache de l'API, Takeout),
+  `private/`, `*.yth-backup.json.gz`, `watch-history*.json`, `takeout*.zip`, `.env`, mes notes de cadrage.
+- Rien de personnel dans le code, les tests, les docs ni les messages de commit (D-25) : fixtures synthétiques,
+  identifiants inventés (vidéo `vid00000001`, chaîne `UC` suivi de 22 caractères factices), journal sans chiffres.
+- `dist/` ne contient aucune donnée (D-20) ; les serveurs de Vite n'écoutent que sur `localhost` (jamais
+  `--host`).
+- L'interface ne fait aucune requête vers l'extérieur hormis les images de YouTube (miniatures, logos) ; ni
+  télémétrie, ni police ou script tiers.
+- Captures d'écran et extraits de mes données : dans la conversation ou `private/`, jamais dans le dépôt.
+
+### 5.2 Clé de la YouTube Data API
+
+- Dans `.env` (`YOUTUBE_API_KEY=…`), ignoré par git ; un `.env.example` vide peut être commité (P7).
+- Lue par Node seulement ; jamais une variable `VITE_*` (Vite n'expose que celles-là au navigateur).
+- Jamais écrite dans le dataset, le cache, un rapport, un message d'erreur (l'URL d'appel est nettoyée avant
+  tout journal), ni recopiée dans la conversation.
+- Clé d'API simple, sans OAuth : les appels sont en **lecture seule** et ne touchent pas mon compte. Méthodes
+  admises : `videos.list`, `channels.list`, `videoCategories.list` ; toute autre est refusée par le client.
+- Conseil du README (P7) : restreindre la clé à la YouTube Data API v3 dans la console Google Cloud.
+
+### 5.3 Budget de quota
+
+- Quota par défaut d'un projet : 10 000 unités par jour (remise à zéro à minuit, heure du Pacifique) ; une
+  requête `list` coûte 1 unité pour 50 identifiants au plus.
+- Chaque vidéo et chaque chaîne est demandée **une seule fois** : la réponse, ou son absence (vidéo supprimée),
+  est gardée dans le cache (§6.4). Pas de rafraîchissement automatique ; un rafraîchissement explicite (par âge)
+  pourra venir plus tard, avec son propre budget.
+- Budget par jour de quota, réglable, avec une valeur par défaut prudente (P7 la fixe, au plus la moitié du
+  quota) ; unités dépensées comptées dans le cache ; arrêt propre sur `quotaExceeded` ou clé refusée, en gardant
+  ce qui est déjà en cache.
+- **Aucune session ne lance un appel qui dépense du quota sans mon accord** ; les tests utilisent des réponses
+  enregistrées synthétiques, jamais le réseau.
+
+### 5.4 Dossiers en lecture seule
+
+On les lit, on n'y écrit jamais, ni à la main ni par un script :
+
+- le dossier des sauvegardes (`Téléchargements\YT-Historian\`) ;
+- le dépôt YT-Historian (`%USERPROFILE%\Desktop\Vrac_\YT-Historian_v2`) et mon extension quotidienne
+  (`%USERPROFILE%\Desktop\Vrac_\YT-Historian-extension`) ;
+- l'ancien clone (`%USERPROFILE%\Desktop\YouTube_History_Dashboard`).
+
+La préparation n'écrit que dans `data/`.
+
+## 6. Contrats
+
+À compléter par les phases, dans le même commit que le code qui les change.
+
+### 6.1 Sauvegarde consommée (format de YT-Historian)
+
+Référence : 01 §5.1 et §5.3 de YT-Historian (commit `fc9ade9` du 05/12/2026). Un fichier = un document JSON
+UTF-8 compressé en gzip :
+
+```text
+{
+  "format": "yt-historian-backup", "version": 2, "createdAt": "<instant ISO>",
+  "origin": "export" | "auto" | "migrate-v1", "appVersion": "…",
+  "counts": { "<table>": n, … },
+  "settings": {…} | null,
+  "data": { "channels", "videos", "watchEvents", "progressObservations", "removals", "removalTokens",
+            "syncRuns", "healthEvents", "removalAttempts" }
+}
+```
+
+- Versions lues : **1 et 2** (la 1 sans `removalAttempts`) ; toute autre est refusée (D-26). La base de
+  YT-Historian est en version 3 depuis le 05/12 (D-77 de YT-Historian) **sans changer le format** : une
+  sauvegarde écrite après la mise à jour de l'extension ne contient plus les doublons.
+- Conventions : instants ISO 8601 UTC, jours `AAAA-MM-JJ`, `null` pour une valeur inconnue.
+- Tables lues : `channels`, `videos`, `watchEvents`, `progressObservations`. Ignorées : `removals`,
+  `syncRuns`, `healthEvents`, `removalAttempts`, `settings`. **`removalTokens` n'est jamais repris** (ni
+  dataset, ni rapport, ni journal) : ce sont des jetons de suppression de mon historique YouTube.
+- Validation : schémas zod stricts recopiés de `src/core/model.ts` et `src/core/backup.ts`, avec les comptes, les
+  clés uniques et les références ; un seul défaut et la préparation s'arrête, sans écrire de dataset.
+- Sens des champs (sources des visionnages, barre, sortes, disponibilité) : 04-SOURCES.
+
+### 6.2 Dataset (`data/dataset.json`) — proposé, fixé par P0
+
+Écrit par la préparation, lu par l'interface (et les outils de contrôle). Code : `src/core/dataset.ts` (schéma
+zod, le même pour l'écriture et la lecture). Forme proposée, que P0 précise et fige ici :
+
+```text
+{
+  "format": "yohida-dataset", "version": 1,
+  "createdAt": "<instant ISO>", "timeZone": "Europe/Paris",
+  "sources": {                                    empreintes : la préparation ne réécrit rien si elles n'ont pas changé
+    "backup": { "file": "<nom>", "createdAt": "…", "formatVersion": 2, "sha256": "…" },
+    "apiCache": { "sha256": "…" } | null,         P7
+    "takeout": { "sha256": "…" } | null,          P8
+    "builder": <version du code de préparation>
+  },
+  "report": { "duplicates": n, "goneVideos": n, "viewingsWithoutHour": n, "overCap": n, … },
+  "channels": [ { "id", "name", "avatarUrl", "api": null | {…} } ],
+  "videos":   [ { "id", "title", "channel": <indice> | null, "durationS", "publishedAt", "publishedDay",
+                  "kind", "gone": bool, "lastBar": <0–100> | null, "api": null | {…} } ],
+  "viewings": [ { "video": <indice>, "day": "AAAA-MM-JJ", "dayNum": <jours depuis 1970-01-01>,
+                  "year", "month", "weekday", "at": "<instant ISO>" | null, "hour": 0–23 | null,
+                  "minute": 0–59 | null, "opens": n, "sources": [...], "bar": <0–100> | null } ]
+}
+```
+
+- Références par **indice** dans les tableaux (compact, rapide) ; les identifiants YouTube restent dans `videos`
+  et `channels` pour les liens.
+- Tous les champs de date sont précalculés en Europe/Paris (D-19, D-28) ; l'interface ne parse aucune date dans
+  ses calculs.
+- Pas de réglage ni d'agrégat dans le dataset (D-19) ; pas de jeton, de réglage ni de journal de YT-Historian.
+- Le dataset contient mes titres et noms de chaînes : `data/` n'est jamais commité ni copié dans `dist/`.
+- Évolution : changer le sens d'un champ ⇒ nouvelle version ; l'interface refuse une version qu'elle ne connaît
+  pas et dit de relancer `npm run ingest`.
+
+### 6.3 Réglages de l'interface — proposé, fixé par P1
+
+`localStorage`, clé `yohida.settings`, un objet versionné par sections, validé par zod : lecture **tolérante**
+(une section invalide revient à ses valeurs par défaut), écriture stricte.
+
+| Section | Champs proposés | Défaut |
+|---|---|---|
+| `watchTime` | `method` (`duration`, `bar`), `noBar` (`full`, `none`), `capS` | `duration`, `full`, 10 800 |
+| `filters` | `period` (`all`, `year`, `last12`, `range` + bornes), `minWatchedS`, `durationS` (min, max ou `null`), `includeGone` | tout, 0, `null`, inclus |
+| `ui` | `theme` (`system`, `light`, `dark`) | `system` |
+| `badges` | seuils de chaque badge (P5) | catalogue §6.1 |
+
+### 6.4 Cache de la Data API (`data/api-cache/`) — proposé, fixé par P7
+
+- Un fichier par sorte (`videos`, `channels`, `categories`) : identifiant → `{ fetchedAt, found, item }`, où
+  `item` est l'élément brut de la réponse validé par un schéma souple (zod `looseObject`) ; `found: false` pour
+  un identifiant que l'API ne connaît plus (jamais redemandé).
+- Parties demandées une fois pour toutes (le coût ne dépend pas des parties) : vidéos `snippet`,
+  `contentDetails`, `statistics`, `topicDetails` ; chaînes `snippet`, `statistics`, `topicDetails`.
+- `quota.json` : jour de quota (heure du Pacifique) et unités dépensées.
+- Jamais la clé, jamais une URL qui la contient.
+
+### 6.5 Export Takeout (P8)
+
+`watch-history.json` d'un export Google Takeout de YouTube (format JSON), déposé par moi dans `data/takeout/`.
+Seules les entrées de vidéos servent ; posts, publicités et recherches sont écartés (D-03, D-10), et un Short ne
+retrouve aucun visionnage de la sauvegarde (D-02). Il ne fait que donner l'heure
+aux visionnages « jour » qu'il retrouve (D-13) ; il n'ajoute jamais de visionnage.
+
+## 7. Organisation du travail
+
+- **Session d'orchestration** : décisions d'architecture et de stack, dépôt GitHub, dépendances, consignes des
+  sessions (`docs/prompts/`), revue de chaque phase. Pas d'implémentation.
+- **Une session par phase** (`docs/02-PHASES.md`), lancée avec sa consigne, une à la fois ; elle travaille sur
+  sa branche **dans ce dossier** (pas de worktree : `data/` et `.env` n'y seraient pas), fusionne dans `main` en
+  fin de phase verte, après avoir documenté (CLAUDE.md). Le push attend mon accord.
+- **Essais en réel** : sur ma dernière sauvegarde, interface ouverte sur `localhost` dans Chrome (navigateur
+  intégré ou Claude in Chrome). Chiffres et captures restent hors du dépôt.
+- **Consignes des phases** : écrites d'avance par l'orchestration ; l'orchestration les relit et les ajuste
+  après la revue de la phase précédente.

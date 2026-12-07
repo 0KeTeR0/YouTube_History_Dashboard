@@ -1,0 +1,148 @@
+# 02 — Phases de YT-HD
+
+> Une session Claude Code par phase, dans l'ordre, une à la fois (D-31). Consigne de chaque session :
+> `docs/prompts/`. Chaque phase se termine par la documentation exigée par CLAUDE.md et une fusion dans `main`
+> (tests, typecheck, lint et build verts) ; le push attend mon accord. Les figures viennent de
+> `05-CATALOGUE.md` (§ entre parenthèses). Tout critère chiffré se vérifie sur ma dernière sauvegarde, mais les
+> chiffres eux-mêmes ne vont que dans `private/` (D-25).
+
+| Phase | Contenu | Statut |
+|---|---|---|
+| P0 | Données : sauvegarde → `data/dataset.json`, couche de requêtes, chiffres clés vérifiés par un recalcul indépendant | À faire |
+| P1 | Coquille de l'interface : `npm start`, barre latérale (réglages et filtres), navigation, clic pour détailler, listes, fiches | À faire |
+| P2 | Accueil (§3) et le temps, partie calendrier (§4) | À faire |
+| P3 | Heures et séances (§4), avec la couverture de l'heure | À faire |
+| P4 | Les chaînes (§5) et les vidéos (§7), partie sauvegarde | À faire |
+| P5 | Ma relation avec les chaînes (§6) : badges, histoires, vues d'ensemble | À faire |
+| P6 | Rétrospective annuelle (§8) | À faire |
+| P7 | Data API : client, cache, quota ; thèmes et langues (§9) et éléments API de §2, §5, §7 | À faire |
+| P8 | Import Takeout facultatif : l'heure des visionnages « jour » (D-13) | À faire |
+
+Pour toutes les phases à partir de P1 : chaque figure suit les réglages et filtres globaux (ou dit pourquoi
+elle ne le fait pas), ouvre la liste « détailler » au clic sur ses éléments (§2), suit le thème clair et sombre,
+et tient la cible de 200 ms par changement de filtre (01 §2.3).
+
+## P0 — Données et couche de requêtes
+
+- Copie des schémas de YT-Historian (04-SOURCES §5) et lecture de la dernière sauvegarde (01 §2.1, §6.1).
+- Normalisation selon le vocabulaire (01 §3) : visionnages vidéo × jour local, heure de la première ouverture,
+  ouvertures, barre du visionnage qu'elle suit (D-17), vidéos disparues ; champs de date précalculés (D-19).
+- Contrat du dataset fixé (01 §6.2), `npm run ingest` (ne réécrit rien si les sources n'ont pas changé ;
+  `--force`, `--backup <fichier>`), rapport de contrôle (doublons D-30, vidéos disparues, sans heure,
+  au-delà du plafond).
+- Couche de requêtes pure (01 §2.3, D-21) : temps regardé selon les réglages (D-04, D-09, D-18), filtres
+  globaux (§1), tranches, chiffres clés (§3 : vidéos vues, visionnages, temps regardé, chaînes distinctes,
+  période), au total et par année.
+- Recalcul indépendant des chiffres clés depuis la sauvegarde brute, sans le code de la couche de requêtes
+  (méthode de `backup-report.ts` de YT-Historian).
+
+Terminé quand : ☐ `npm run ingest` produit un dataset valide depuis ma dernière sauvegarde (durée mesurée) et
+ne réécrit rien au second lancement ☐ chiffres clés au total et par année, pour les deux méthodes et les deux
+réglages « sans barre » : **écart nul** entre la couche de requêtes et le recalcul indépendant ☐ doublons
+comptés et signalés ☐ aucun jeton ni réglage de YT-Historian dans le dataset (test) ☐ tests sur fixtures
+synthétiques (changement d'heure, minuit UTC, plusieurs ouvertures, barre et visionnages multiples, vidéos
+disparues, plafond) ☐ tests, typecheck, lint, build verts ☐ documentation.
+
+## P1 — Coquille de l'interface
+
+- `npm start` complet (D-15, 01 §2.1 étape 7) ; dataset servi par Vite depuis `data/` (D-20) ; écran clair si le
+  dataset manque ou n'est pas à jour.
+- État (D-22) : signaux, réglages et filtres persistés (01 §6.3), routage par le fragment de l'URL.
+- Barre latérale : réglages et filtres globaux (§1), pastille par filtre actif, thème clair et sombre.
+- Navigation entre les pages de 01 §1 (pages vides annoncées pour les phases suivantes).
+- Clic pour détailler (§2) : tranche → panneau de liste ; composant ECharts commun (D-23).
+- Listes triables et filtrables des vidéos et des chaînes (§2), virtualisées ; recherche ; liens vers YouTube.
+- Fiches chaîne et vidéo, partie sauvegarde (§2) : sans « part du catalogue » ni « vues globales » (P7).
+- Bandeau des doublons s'il y en a (D-30) ; chiffres clés simples sur l'accueil, en attendant P2.
+
+Terminé quand : ☐ `npm start` ouvre le tableau de bord sur ma sauvegarde, sans autre commande ☐ chaque réglage
+et filtre s'applique partout sans recharger, avec sa pastille, et survit à un rechargement ☐ changement de
+filtre en moins de 200 ms (mesuré) ☐ listes fluides sur toutes mes vidéos ☐ clic → liste ☐ fiches ☐ tests de
+composants (happy-dom, Testing Library, D-24) ☐ vérifié en réel dans Chrome ☐ verts ☐ documentation.
+
+## P2 — Accueil et calendrier
+
+- Accueil (§3) : nuage des logos (50 ou 100, taille selon le temps ou le nombre de vidéos, année ou tout, bascule
+  en histogramme), chiffres clés, moyennes par jour, mois et an, jour le plus actif, nombre de vidéos disparues.
+- Le temps (§4) : calendrier d'activité d'une année avec survol ; chaîne la plus regardée de l'année, animée,
+  intégrée au calendrier ; timeline zoomable (jour, semaine, mois) avec un axe lisible ; séries (plus longue
+  suite de jours, plus longue pause) ; course des chaînes (classement cumulé mois après mois, animé).
+
+Terminé quand : ☐ toutes les figures listées, avec clic pour détailler ☐ totaux du calendrier et de la timeline
+égaux aux chiffres clés de P0 pour la même sélection (test) ☐ animations fluides sur mes données ☐ vérifié en
+réel ☐ verts ☐ documentation.
+
+## P3 — Heures et séances
+
+- Répartition sur la journée (par heure) et sur la semaine (par jour) ; carte heure × jour de la semaine.
+- Temps regardé moyen par jour en % de 24 h et en % de la plage d'activité.
+- Séances (visionnages à moins de 30 min d'écart) : plus longues séances, durée moyenne, heure de début
+  typique.
+- Toute figure qui dépend de l'heure n'utilise que les visionnages à l'heure connue et affiche sa couverture
+  (D-13).
+- À me proposer avant de coder : la définition de la « plage d'activité », et celle d'une séance avec des
+  visionnages dont on ne connaît que la première ouverture.
+
+Terminé quand : ☐ figures listées, avec clic pour détailler ☐ couverture affichée et testée ☐ définitions
+validées par moi et consignées (01 §3, §4) ☐ vérifié en réel ☐ verts ☐ documentation.
+
+## P4 — Les chaînes et les vidéos
+
+- Chaînes (§5) : liste complète (vidéos vues, temps regardé, complétion, première et dernière vue), nombre de
+  chaînes avec au moins / plus de n vidéos, chaîne la plus regardée année par année, découvertes par année et en
+  moyenne, suivies depuis le plus longtemps, rétention (complétion moyenne, finies ou abandonnées),
+  concentration (part des 10 premières, par année).
+- Vidéos (§7) : plus revues, première vue, plus longue, plus courte, plus ancienne ; durée des vidéos regardées
+  (répartition et évolution par année) ; âge au visionnage ; complétion (répartition de la barre).
+- Hors de cette phase : coups de foudre et délaissées (P5), éléments API (P7).
+
+Terminé quand : ☐ figures et listes listées, avec clic pour détailler ☐ complétion conforme à D-17 (test) ☐
+vérifié en réel ☐ verts ☐ documentation.
+
+## P5 — Ma relation avec les chaînes
+
+- Badges (§6.1) : les 11 définitions, seuils réglables (section avancée des réglages, 01 §6.3), infobulle qui
+  dit pourquoi, affichés partout où une chaîne apparaît (listes, nuage, fiches), filtre « chaînes ayant tel
+  badge ».
+- Mur des coups de foudre ; histoire d'une chaîne en tête de sa fiche ; fidélité ou passade ; ères ; anciennes
+  et nouvelles amours ; durée de vie des relations ; chemins de découverte (heure exacte : couverture affichée).
+- À me proposer avant de coder : si les badges suivent le filtre de période ou toute l'histoire ; la règle du
+  🔁 Retour de flamme, à vérifier sur les données (catalogue ⚠) ; l'hypothèse des chemins de découverte.
+
+Terminé quand : ☐ nombre de chaînes par badge égal à un recalcul indépendant sur ma sauvegarde (par exemple le
+script local `analyses/channels.mjs`, hors de git) ☐ figures listées ☐ vérifié en réel ☐ verts ☐
+documentation.
+
+## P6 — Rétrospective annuelle
+
+- Une page par année (§8) : chiffres clés, top chaînes, jour record, découvertes et coups de foudre, comparaison
+  à l'année précédente. Elle réutilise les calculs des phases précédentes.
+
+Terminé quand : ☐ une page par année de mon historique ☐ chiffres égaux à ceux des autres pages pour la même
+année (test) ☐ vérifié en réel ☐ verts ☐ documentation.
+
+## P7 — Enrichissement par la Data API
+
+- Client recopié de YT-Historian (04-SOURCES §5), clé dans `.env` (D-29, 01 §5.2), cache disque (01 §6.4),
+  budget de quota (01 §5.3) ; la préparation fonctionne sans clé.
+- Champs ajoutés au dataset (01 §6.2) : vues, likes, catégorie, sujets, langue des vidéos ; vidéos, abonnés,
+  sujets des chaînes.
+- Figures : thèmes et langues (§9) ; vues globales sur la fiche vidéo et part du catalogue vue (§2, §5) ;
+  petites et grandes chaînes (§5) ; 10 vidéos ayant le plus et le moins de vues, pépites (§7). Chaque chiffre de
+  l'API dit qu'il est actuel, pas celui de l'époque.
+
+Terminé quand : ☐ premier enrichissement dans le budget, **lancé avec mon accord** ☐ second lancement : 0 unité
+dépensée ☐ clé absente du dataset, du cache, des rapports et des erreurs (test) ☐ figures listées ☐ vérifié en
+réel ☐ verts ☐ documentation (dont le README : obtenir et restreindre une clé).
+
+## P8 — Import Takeout facultatif
+
+- Lecture de `watch-history.json` d'un export Takeout (01 §6.5) ; posts, publicités et recherches écartés.
+- Donne l'heure exacte aux visionnages « jour » qu'il retrouve (même vidéo, même jour local, ou jour UTC du
+  Takeout comme D-76 de YT-Historian), **sans jamais ajouter de visionnage** (D-13).
+- Rapport : visionnages « jour » complétés, entrées du Takeout sans visionnage correspondant (non ajoutées),
+  couverture de l'heure avant et après.
+
+Terminé quand : ☐ nombre de visionnages identique avant et après (test et sur mes données) ☐ couverture de
+l'heure en hausse, visible dans les figures de P3 ☐ règles d'appariement testées (minuit UTC, plusieurs
+ouvertures) ☐ verts ☐ documentation.
