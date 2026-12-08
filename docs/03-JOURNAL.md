@@ -241,3 +241,81 @@ Points ouverts pour la suite :
 - `.claude/launch.json` (configurations du navigateur intégré) reste hors de git sans être ignoré : à ignorer ou
   à commiter, à décider.
 - Consignes P3 à P8 : à relire après la revue de chaque phase.
+
+## 2026-12-08 — P2 — accueil et calendrier
+
+Branche / commits : `feat/p2-accueil-calendrier` (depuis `c414425`) : un commit de code et de tests, un commit
+de documentation ; fusion `--no-ff` dans `main` en local, **pas poussée** (D-32).
+
+Fait :
+- Avant les figures, proposition validée : aucune figure n'ignore la période, base des moyennes (D-50) ; les
+  choix plus petits annoncés avec (tranche `days`, ce qu'ouvre chaque clic, réglages locaux du nuage) sont
+  appliqués sans objection (D-51, D-52).
+- Couche de requêtes : l'historique dans `prepareDataset` (`query/` est hors de l'empreinte de la préparation :
+  le dataset n'a pas été refait) ; `days.ts`, `calendar.ts`, `timeline.ts`, `streaks.ts`, `race.ts`, `cloud.ts` ;
+  tranche `days` dans `SliceSchema`, `applySlices`, la route et les libellés (D-51). Aucune analyse de date :
+  calcul du calendrier sur les numéros de jour (D-19).
+- Vue d'ensemble (catalogue §3) : chiffres clés (avec la part des jours actifs), moyennes par jour, jour actif,
+  mois et an, base écrite sous le tableau ; jours les plus actifs (vidéos, temps regardé) ; vidéos disparues
+  (la période seule) ; nuage des logos (50 ou 100, temps regardé ou vidéos, une année ou toute la période,
+  bascule en histogramme, D-52) ; « Par année » et bandeau des doublons gardés de P1.
+- « Le temps », partie calendrier (catalogue §4) : calendrier d'activité d'une année avec survol, choix de
+  l'année (ou des 12 derniers mois), couleur par temps regardé ou vidéos ; chaîne la plus regardée de l'année,
+  animée dans le calendrier, et les quatre suivantes (D-53) ; timeline jour, semaine ISO ou mois en deux
+  bandes, zoom par la glissière (D-54, D-55) ; séries (cinq plus longues suites et pauses) ; course des chaînes
+  animée (D-55). La seconde moitié de la page annonce P3.
+- Composant `Chart` : modules ECharts ajoutés, dates en français, fusion des options, effets de mise en page,
+  mouvement réduit (D-54) ; thèmes : couleurs du calendrier en clair et en sombre (D-53) ;
+  `no-referrer` dans `index.html`.
+- Tests (45 de plus, 259 en tout) : calcul des jours et semaines ISO comparé, jour par jour, à un calcul
+  indépendant ; jours de la période dans l'historique ; totaux de la série quotidienne, du calendrier et de la
+  timeline égaux aux chiffres clés de la même sélection ; jours records, moyennes, disparues ; fenêtres, jours et
+  niveaux du calendrier, classement des chaînes ; pas et pas par défaut de la timeline ; suites et pauses aux
+  bords de la période ; course ; taille et placement du nuage (sans chevauchement, stable) ; tranche `days`
+  (schéma, `applySlices`, route) ; composants des deux pages (clic → liste, années, hors période, 12 mois, pas
+  de la timeline, course image par image, options fusionnées).
+- En réel, sur ma sauvegarde, dans le navigateur intégré (serveur de dev et build de `npm start`) : chaque
+  figure suit les filtres et réglages ; clic → liste sur chaque élément (logo, barre de l'histogramme, jour du
+  calendrier, chaîne de l'année, barre de la timeline, suite, pause, barre de la course, jour record, année) ;
+  thèmes clair et sombre ; logos chargés sous la politique de sécurité du contenu, sans nouvelle origine.
+  Mesures (`private/`, Chrome sans interface, build de `npm start`, 1500 × 1000) : un changement de filtre
+  jusqu'au dessin prend quelques dizaines de ms sur la vue d'ensemble et environ une centaine au plus sur « Le
+  temps », sous les 200 ms ; course à 60 images par seconde ; changement d'année du calendrier et transitions du
+  nuage sans image de plus de deux trames (33 ms).
+
+Problèmes rencontrés (et résolution ou contournement) :
+- Le zoom « inside » de la timeline avalait la molette : la page ne défilait plus au-dessus de la figure, quels
+  que soient `zoomOnMouseWheel` et `moveOnMouseWheel` (ECharts arrête l'événement dans `RoamController`). Zoom
+  par la glissière seulement, et le sous-titre dit comment s'en servir (D-54).
+- Le dessin arrivait une image en retard : Preact repousse `useEffect` à l'image suivante, après le message
+  « [YoHiDa] … redessinée ». Création et `setOption` dans `useLayoutEffect` (D-54).
+- Mesures fausses dans le panneau caché du navigateur intégré (minuteries et `requestAnimationFrame` bridés,
+  de 10 ms à plus d'une seconde) : mesures refaites dans un Chrome sans interface piloté par le protocole
+  DevTools (le `WebSocket` de Node), par un script de `private/`, et course vue à l'écran.
+- Le rechargement à chaud de Vite gardait une ancienne option par `useMemo` : rechargement complet pour vérifier.
+- Cases du calendrier rectangulaires (largeur et hauteur réparties séparément) : la carte est mesurée et la
+  hauteur calculée pour des cases carrées ; points des jours marqués à la taille de la case.
+- Le grand libellé du mois de la course recouvrait les barres : retiré de la carte, le mois est à côté de la
+  glissière ; les chaînes encore à 0 étaient nommées : étiquettes cachées à 0.
+- Les étiquettes de valeur avaient un contour sombre (thème par défaut d'ECharts) : `textBorderWidth: 0`.
+- La course se recréait à chaque changement de filtre (clé Preact) : son image et son état de lecture sont
+  attachés à l'identité de la course calculée, sans recréer la figure.
+
+Décisions : D-50 à D-55.
+
+Non vérifié en réel :
+- La fluidité dans mon Chrome à l'écran : mesurée dans Chrome sans interface et vue dans le navigateur intégré
+  à l'écran, pas dans la fenêtre de Chrome ouverte par `npm start`.
+- Les fenêtres étroites : vérifié à 1 500 px de large seulement ; la mise en page étroite n'a pas été soignée.
+- La CI GitHub (rien n'est poussé).
+
+Points ouverts pour la suite :
+- Les logos dans les étiquettes d'ECharts (histogramme, course) sont carrés, ronds dans le nuage : une découpe
+  en cercle n'a pas été essayée.
+- Égalités : la course départage par la chaîne arrivée la première à sa valeur, les listes de chaînes par
+  l'autre mesure puis la découverte ; à harmoniser si P4 le juge utile.
+- Le script de mesure de `private/` (Chrome sans interface) pourrait devenir un outil du dépôt
+  (`tools/measure.ts`) : à décider, il ne lit que la page servie.
+- `.claude/launch.json` reste hors de git sans être ignoré (point ouvert de P1).
+- P3 complète « Le temps » sous les figures de P2 ; `Time.tsx` calcule déjà les jours de la période et la série
+  quotidienne une fois pour la page.

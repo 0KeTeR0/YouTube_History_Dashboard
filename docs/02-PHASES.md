@@ -10,7 +10,7 @@
 |---|---|---|
 | P0 | Données : sauvegarde → `data/dataset.json`, couche de requêtes, chiffres clés vérifiés par un recalcul indépendant | Fait (07/12/2026) |
 | P1 | Coquille de l'interface : `npm start`, barre latérale (réglages et filtres), navigation, clic pour détailler, listes, fiches | Fait (08/12/2026) |
-| P2 | Accueil (§3) et le temps, partie calendrier (§4) | À faire |
+| P2 | Accueil (§3) et le temps, partie calendrier (§4) | Fait (08/12/2026) |
 | P3 | Heures et séances (§4), avec la couverture de l'heure | À faire |
 | P4 | Les chaînes (§5) et les vidéos (§7), partie sauvegarde | À faire |
 | P5 | Ma relation avec les chaînes (§6) : badges, histoires, vues d'ensemble | À faire |
@@ -78,9 +78,28 @@ Fait : décisions D-41 à D-49 ; réglages version 1 (01 §6.3) ; mesures dans `
   intégrée au calendrier ; timeline zoomable (jour, semaine, mois) avec un axe lisible ; séries (plus longue
   suite de jours, plus longue pause) ; course des chaînes (classement cumulé mois après mois, animé).
 
-Terminé quand : ☐ toutes les figures listées, avec clic pour détailler ☐ totaux du calendrier et de la timeline
-égaux aux chiffres clés de P0 pour la même sélection (test) ☐ animations fluides sur mes données ☐ vérifié en
-réel ☐ verts ☐ documentation.
+Comportement de chaque figure face au filtre de période (D-50 ; toutes suivent aussi les autres filtres et les
+réglages du temps regardé, sauf mention) :
+
+| Figure | Face à la période |
+|---|---|
+| Chiffres clés | Les visionnages de la période ; « jours actifs » donne sa part des jours de la période |
+| Moyennes | Divisées par les jours de la période (la période coupée à l'historique, du premier visionnage au jour de la sauvegarde) ou par les jours actifs ; base écrite sous le tableau ; les autres filtres ne changent pas la base |
+| Jours les plus actifs | Le jour de la période qui a le plus de visionnages, et celui qui a le plus de temps regardé (le plus ancien à égalité) |
+| Vidéos disparues | **La période seule** : les autres filtres écartent toutes les vidéos disparues par construction ; la tuile le dit |
+| Nuage des logos (et histogramme) | Les visionnages de la période ; son choix d'année ne fait que la réduire (seules les années de la période sont proposées) |
+| Par année | Les années de la période |
+| Calendrier d'activité | Une année entière dessinée ; les jours hors période grisés, à part des jours vides ; années proposées : celles de la période (avec « 12 derniers mois », cette fenêtre d'abord) ; seuils des couleurs tirés des jours actifs de la période ; totaux de la vue sur ses jours dans la période |
+| Chaîne de l'année | La fenêtre affichée par le calendrier, dans la période |
+| Timeline | Les jours de la période ; une semaine ou un mois coupé par une borne n'en compte que la partie dedans |
+| Séries | Dans les jours de la période ; une suite ou une pause coupée par une borne n'en compte que la partie dedans, et le dit ; une pause jusqu'au jour de la sauvegarde est « en cours » |
+| Course des chaînes | Cumul depuis le début de la période, un mois après l'autre jusqu'à sa fin |
+
+Terminé quand : ☑ toutes les figures listées, avec clic pour détailler ☑ totaux du calendrier et de la timeline
+égaux aux chiffres clés de P0 pour la même sélection (test) ☑ animations fluides sur mes données (mesurées dans
+Chrome sans interface, et vues dans le navigateur intégré à l'écran) ☑ vérifié en réel ☑ verts ☑ documentation.
+
+Fait : décisions D-50 à D-55 ; tranche `days` ; mesures dans `private/` ; journal du 08/12/2026.
 
 ## P3 — Heures et séances
 
