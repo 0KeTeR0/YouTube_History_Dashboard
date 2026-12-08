@@ -43,6 +43,30 @@ export {
   rangeLength,
   yearRange,
 } from './days.ts';
+export {
+  type ActivityRanges,
+  activityRanges,
+  type Counts,
+  type HourCoverage,
+  type HourProfile,
+  hourCoverage,
+  hourProfile,
+  JOURNEE_HOURS,
+  JOURNEE_START_HOUR,
+  journeeClock,
+  journeeDay,
+  journeeHour,
+  journeeWeekday,
+  LOW_COVERAGE,
+  longestSessions,
+  SESSION_GAP_MS,
+  type Session,
+  type SessionStats,
+  sessionDurationS,
+  sessionStats,
+  sessions,
+  weekdayCounts,
+} from './hours.ts';
 export { type KeyFigures, keyFigures, keyFiguresByYear } from './key-figures.ts';
 export {
   type ChannelRow,

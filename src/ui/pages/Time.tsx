@@ -1,12 +1,23 @@
 /**
- * "Le temps", calendar part (docs/05-CATALOGUE.md §4, P2): activity calendar and the channel of the year,
- * zoomable timeline, streaks and pauses, race of the channels. Every figure follows every global filter, the
- * period included (D-50); their axis is the period within the history. Hours and sessions arrive in P3.
+ * "Le temps" (docs/05-CATALOGUE.md §4): activity calendar and the channel of the year, zoomable timeline, streaks
+ * and pauses, race of the channels (P2); hours, days of the week, share of the day and sessions (P3). Every
+ * figure follows every global filter, the period included (D-50); the axis of the calendar's figures is the
+ * period within the history. The aggregates shared by several figures are computed once for the page.
  */
 import { useMemo } from 'preact/hooks';
-import { dailySeries, periodRange } from '../../core/query/index.ts';
+import {
+  activityRanges,
+  averages,
+  dailySeries,
+  hourProfile,
+  periodRange,
+  rangeLength,
+  sessionStats,
+  sessions,
+} from '../../core/query/index.ts';
 import { ActivityCalendar } from '../figures/ActivityCalendar.tsx';
 import { ChannelRaceCard } from '../figures/ChannelRace.tsx';
+import { DayShareCard, HourMapCard, HoursCard, SessionsCard } from '../figures/Hours.tsx';
 import { StreaksCard } from '../figures/Streaks.tsx';
 import { TimelineCard } from '../figures/Timeline.tsx';
 import { useAppState, useData } from '../state/context.ts';
@@ -24,6 +35,21 @@ export function TimePage() {
     () => (range === null ? null : dailySeries(prepared, selection, watched, range)),
     [prepared, selection, watched, range],
   );
+  const profile = useMemo(() => hourProfile(prepared, selection, watched), [prepared, selection, watched]);
+  const ranges = useMemo(() => activityRanges(prepared, selection, watched), [prepared, selection, watched]);
+  const sessionList = useMemo(() => sessions(prepared, selection, watched), [prepared, selection, watched]);
+  const stats = useMemo(() => sessionStats(prepared, sessionList), [prepared, sessionList]);
+  const mean = useMemo(
+    () =>
+      daily === null
+        ? null
+        : averages(
+            { viewings: daily.totalViewings, watchedS: daily.totalWatchedS },
+            rangeLength(range),
+            daily.activeDays,
+          ),
+    [daily, range],
+  );
   const info = pageInfo('time');
   return (
     <div class="content">
@@ -36,9 +62,10 @@ export function TimePage() {
       <TimelineCard daily={daily} />
       <StreaksCard daily={daily} />
       <ChannelRaceCard range={range} />
-      <div class="empty-page">
-        <b>Heures, jours de la semaine et séances arrivent en P3.</b>
-      </div>
+      <HoursCard profile={profile} range={range} />
+      <HourMapCard profile={profile} range={range} />
+      <DayShareCard averages={mean} ranges={ranges} coverage={profile.coverage} />
+      <SessionsCard sessions={sessionList} stats={stats} coverage={profile.coverage} />
     </div>
   );
 }

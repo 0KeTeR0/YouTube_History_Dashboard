@@ -346,3 +346,75 @@ Points ouverts pour la suite :
   étiquettes d'ECharts ; règles d'égalité communes (P4).
 - `.claude/launch.json` : toujours ni ignoré ni commité.
 - Consignes P4 à P8 : à relire après la revue de chaque phase.
+
+## 2026-12-08 — P3 — heures et séances
+
+Branche / commits : `feat/p3-heures` (depuis `f204218`) : un commit de code et de tests (`a83ac3a`), un commit de
+documentation ; fusion `--no-ff` dans `main` en local, **pas poussée** (D-32).
+
+Fait :
+- Avant les figures, mesures sur ma sauvegarde (`private/`) et proposition validée : journée de 5 h à 5 h pour les
+  figures de l'heure (D-56), séance par la fin estimée de chaque visionnage (D-57), plage d'activité et part de
+  la journée (D-58), avertissement de couverture sous 90 % (D-59) ; les choix plus petits annoncés avec
+  (tranches, case de nuit ouverte sur le jour du calendrier, mesures des figures, échelle du calendrier) sont
+  appliqués sans objection (D-60). Pas de changement du contrat du dataset : les ouvertures suivantes d'un
+  visionnage ne changeraient presque rien aux séances.
+- Couche de requêtes (`query/hours.ts`) : couverture de l'heure, répartition par heure, par jour de la semaine
+  et heure × jour en une passe, jours de chaque type dans une plage, plages d'activité, séances, leurs chiffres
+  (durées moyenne et médiane, quartiles du début) et les plus longues. `prepareDataset` ajoute les colonnes jour
+  de la semaine, heure, minute et instant de la première ouverture (`at` lu une fois par dataset ; aucune
+  analyse de date dans les boucles, D-19). Tranches `hour`, `weekday`, `session` dans `SliceSchema`,
+  `applySlices`, la route et les libellés (D-60).
+- « Le temps », seconde moitié (catalogue §4), sous les figures de P2 : « Sur la journée et sur la semaine »
+  (barres par heure de 5 h à 4 h, en part du temps regardé ou des vidéos ; barres par jour de la semaine, en
+  moyenne par jour de ce type) ; « Heure × jour de la semaine » (carte, quatre niveaux du calendrier) ; « Part de
+  la journée » (part de 24 h, plage d'activité moyenne, part de la plage regardée, barre d'une journée active
+  moyenne) ; « Séances » (nombre, part d'un seul visionnage, durées, début typique et quartiles, dix plus
+  longues). Chaque carte affiche sa couverture de l'heure et, sous 90 %, un avertissement. Clic → liste sur une
+  heure, un jour de la semaine, une case (jour du calendrier + heure) et une séance. La description de la page
+  ne renvoie plus à P3.
+- Tests (49 de plus, 308 en tout) : heure, jour de la semaine et grille aux changements d'heure (heure répétée
+  à l'automne, heure sautée au printemps, jour local différent du jour UTC) ; écarts des séances mesurés en temps
+  réel aux deux changements d'heure ; couverture (comptes, seuil à 90 % exactement, arrondi vers le bas) ;
+  séances (écarts de 29, 30 et 31 min, vidéo recouverte, passage de minuit et journée du début, visionnages
+  sans heure ignorés, ordre, chiffres et quartiles, plus longues à égalité) ; plages d'activité (coupure à 5 h,
+  journées au-delà de 100 %) ; jours de chaque type ; nouvelles tranches (schéma, `applySlices`, case de nuit,
+  séance écrite avec un décalage, route aller-retour et refus, libellés) ; cartes de la page (couverture et
+  avertissement, clics, valeurs des barres et de la carte, part de la journée, séances).
+- En réel, sur ma sauvegarde, dans le navigateur intégré (build de `npm start`) : figures cohérentes avec mes
+  habitudes (creux au petit matin, soirées et après-midi du week-end les plus chargés), chiffres égaux à ceux
+  des mesures faites avant de coder ; couverture affichée ; avertissement vu sur une période récente peu
+  couverte ; clic sur une case de nuit → « Les samedis · De 1 h à 2 h », autant de visionnages que l'infobulle ;
+  clic sur la plus longue séance → ses vidéos ; thèmes clair et sombre ; aucune erreur dans la console.
+  Mesure (`private/p3-measure.ts`, Chrome sans interface, build de `npm start`, 1 500 × 1 000) : un changement de
+  filtre sur « Le temps » jusqu'au dessin reste sous les 200 ms, mais la page coûte environ une fois et demie ce
+  qu'elle coûtait en P2 ; les bascules des cartes de P3 se redessinent en quelques dizaines de ms. Le calcul de
+  P3 n'en prend qu'une petite part : l'essentiel est le dessin des trois graphiques de plus.
+
+Problèmes rencontrés (et résolution ou contournement) :
+- Première mesure trop près de la cible : les plus longues séances sont choisies en une passe au lieu d'un tri
+  complet de toutes les séances ; deux nouvelles passes de mesure, avec de la marge.
+- `getByText` de Testing Library ne lit que les nœuds de texte directs : le pourcentage de couverture, en gras,
+  lui échappait ; les tests lisent le texte entier de la ligne.
+- Biome refuse un nom d'aide qui masque `valueOf` : renommé.
+
+Décisions : D-56 à D-60.
+
+Non vérifié en réel :
+- La fenêtre de Chrome ouverte par `npm start` : mesuré dans Chrome sans interface et vu dans le navigateur
+  intégré, comme en P2.
+- Les fenêtres étroites : à 800 px, les cartes restent lisibles mais la liste des plus longues séances est
+  serrée ; la mise en page étroite n'a pas été soignée.
+- Les figures avec la méthode « effectivement regardé » : parcourues par la mesure, pas relues à l'œil.
+- La CI GitHub (rien n'est poussé).
+
+Points ouverts pour la suite :
+- L'avertissement de couverture se répète sur les quatre cartes de l'heure : un seul bandeau en tête de la
+  seconde moitié serait plus léger, si je le préfère.
+- Bord de la période : les visionnages de 0 h à 5 h de son premier jour forment une journée de la veille à eux
+  seuls (écrit dans 02 §P3) ; sans effet visible sur une longue période.
+- Marge de performance de « Le temps » réduite : une phase qui l'alourdirait encore devra mesurer, par exemple
+  ne dessiner que les figures visibles.
+- P5 réutilise `sessions()` pour les chemins de découverte ; P8 (Takeout) relèvera la couverture, que les
+  figures affichent déjà.
+- `.claude/launch.json` reste hors de git sans être ignoré (point ouvert de P1).

@@ -11,7 +11,7 @@
 | P0 | Données : sauvegarde → `data/dataset.json`, couche de requêtes, chiffres clés vérifiés par un recalcul indépendant | Fait (07/12/2026) |
 | P1 | Coquille de l'interface : `npm start`, barre latérale (réglages et filtres), navigation, clic pour détailler, listes, fiches | Fait (08/12/2026) |
 | P2 | Accueil (§3) et le temps, partie calendrier (§4) | Fait (08/12/2026) |
-| P3 | Heures et séances (§4), avec la couverture de l'heure | À faire |
+| P3 | Heures et séances (§4), avec la couverture de l'heure | Fait (08/12/2026) |
 | P4 | Les chaînes (§5) et les vidéos (§7), partie sauvegarde | À faire |
 | P5 | Ma relation avec les chaînes (§6) : badges, histoires, vues d'ensemble | À faire |
 | P6 | Rétrospective annuelle (§8) | À faire |
@@ -114,8 +114,28 @@ Fait : décisions D-50 à D-55 ; tranche `days` ; mesures dans `private/` ; jour
   le seuil de l'avertissement de couverture faible.
 - Aucune figure n'ignore la période (D-50) : comportement de chaque figure écrit ici, comme en §P2.
 
-Terminé quand : ☐ figures listées, avec clic pour détailler ☐ couverture affichée et testée ☐ définitions
-validées par moi et consignées (01 §3, §4) ☐ vérifié en réel ☐ verts ☐ documentation.
+Définitions validées (01 §3) : **journée** de 5 h à 5 h pour les figures de l'heure (D-56), **séance** par la
+fin estimée de chaque visionnage (D-57), **plage d'activité** de la première ouverture à la fin estimée la plus
+tardive (D-58), avertissement de couverture sous **90 %** (D-59).
+
+Comportement de chaque figure face au filtre de période (D-50 ; toutes suivent aussi les autres filtres et les
+réglages du temps regardé ; celles qui dépendent de l'heure n'utilisent que les visionnages à l'heure connue) :
+
+| Figure | Face à la période |
+|---|---|
+| Couverture de l'heure | Part des visionnages de la période qui ont l'heure, sur chaque carte qui en dépend ; avertissement sous 90 % |
+| Répartition par heure | Part des visionnages (ou du temps regardé) de la période à chaque heure de l'horloge ; axe de 5 h à 4 h |
+| Répartition par jour de la semaine | Tous les visionnages de la période, avec ou sans heure, divisés par le nombre de jours de ce type dans les jours de la période |
+| Carte heure × jour de la semaine | Visionnages de la période, divisés par le nombre de jours du type de leur ligne dans les jours de la période ; seuils des couleurs : quartiles des cases non vides de la période |
+| Part de 24 h | Les moyennes de l'accueil (D-50) : jours de la période et jours actifs, ÷ 24 h |
+| Plage d'activité, part de la plage | Les journées de la période qui ont un visionnage à l'heure connue ; la période coupe sur le jour du calendrier : les visionnages de 0 h à 5 h de son premier jour forment à eux seuls une journée de la veille |
+| Séances | Formées dans les visionnages de la période : une séance coupée par une borne n'en compte que la partie dedans (la carte le dit) ; les dix plus longues de la période |
+
+Terminé quand : ☑ figures listées, avec clic pour détailler ☑ couverture affichée et testée ☑ définitions
+validées par moi et consignées (01 §3, §4) ☑ vérifié en réel ☑ verts ☑ documentation.
+
+Fait : décisions D-56 à D-60 ; tranches `hour`, `weekday` et `session` ; mesures dans `private/` ; journal du
+08/12/2026.
 
 ## P4 — Les chaînes et les vidéos
 
