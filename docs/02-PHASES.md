@@ -12,7 +12,7 @@
 | P1 | Coquille de l'interface : `npm start`, barre latérale (réglages et filtres), navigation, clic pour détailler, listes, fiches | Fait (08/12/2026) |
 | P2 | Accueil (§3) et le temps, partie calendrier (§4) | Fait (08/12/2026) |
 | P3 | Heures et séances (§4), avec la couverture de l'heure | Fait (08/12/2026) |
-| P4 | Les chaînes (§5) et les vidéos (§7), partie sauvegarde | À faire |
+| P4 | Les chaînes (§5) et les vidéos (§7), partie sauvegarde | Fait (08/12/2026) |
 | P5 | Ma relation avec les chaînes (§6) : badges, histoires, vues d'ensemble | À faire |
 | P6 | Rétrospective annuelle (§8) | À faire |
 | P7 | Data API : client, cache, quota ; thèmes et langues (§9) et éléments API de §2, §5, §7 | À faire |
@@ -150,9 +150,35 @@ Fait : décisions D-56 à D-60 ; tranches `hour`, `weekday` et `session` ; mesur
 - Aucune figure n'ignore la période (D-50) : comportement de chaque figure écrit ici, comme en §P2 et §P3.
 - Hors de cette phase : coups de foudre et délaissées (P5), éléments API (P7).
 
-Terminé quand : ☐ seuils et découverte validés par moi et consignés (01 §3, §4) ☐ figures et listes listées,
-avec clic pour détailler ☐ complétion conforme à D-17 et D-42 (test) ☐ 200 ms tenues sur les deux pages
-(mesuré) ☐ vérifié en réel ☐ verts ☐ documentation.
+Définitions validées (01 §3) : **découverte** sur tout l'historique, les filtres ne choisissant que les chaînes
+montrées (D-61) ; **rétention** : finie à partir de 90 %, abandonnée jusqu'à 35 %, à partir de 10 barres,
+réglables dans « Réglages avancés » (D-62) ; **règle commune des égalités** : l'autre mesure, puis la première
+vue, dite par chaque figure, avec le nombre d'ex aequo laissés à la coupe (D-63). Classes et tranches `duration`,
+`age`, `bar`, `discovered` (D-64) ; plus longue sous le plafond (D-65).
+
+Figures et comportement de chacune face au filtre de période (D-50 ; toutes suivent aussi les autres filtres et
+les réglages du temps regardé ; un clic ouvre la liste « détailler », ou la fiche d'une vidéo) :
+
+| Figure | Face à la période | Clic |
+|---|---|---|
+| Combien de chaînes ? | Chaînes de la sélection, par leurs vidéos distinctes vues dans la période : au moins n, part, plus de n | Une ligne : la liste complète, filtrée « au moins n » |
+| Suivies depuis le plus longtemps | Chaînes vues dans la période, de leur découverte (tout l'historique, D-61) à leur dernière vue retenue dans la période ; les dix premières | La chaîne (ses visionnages retenus) |
+| Chaîne la plus regardée, année par année | Années de la période, une année coupée par une borne réduite à ses jours dedans ; par temps regardé et par vidéos | La chaîne sur l'année |
+| Découvertes | Chaînes de la sélection dont la découverte tombe dans les jours de la période, par année de découverte (années coupées aux bornes) ; moyennes par mois et par an sur les jours de la période | Une année : tranche `discovered` sur ses jours dans la période |
+| Rétention | Barres des visionnages retenus de la période ; complétion et nombre de barres de chaque chaîne sur la période ; seuils des réglages | La chaîne (point du nuage ou ligne d'une liste) |
+| Concentration | Part du temps regardé des 10 premières chaînes, sur la sélection et pour chaque année de la période | Une année : la tranche de l'année |
+| Toutes les chaînes | La liste de P1 sur la sélection | La fiche |
+| Les plus revues | Jours différents de la période où chaque vidéo a été vue (au moins deux) ; première vidéo vue de la période | La fiche de la vidéo |
+| Extrêmes | Vidéos vues dans la période : plus longues sous le plafond, plus courtes, plus anciennes ; nombre au-delà du plafond | La fiche ; le nombre au-delà du plafond : leur liste |
+| Durée, âge, complétion des visionnages | Visionnages de la période par classe ; carte années × classes sur les années de la période (durée et âge) ; médianes de la période | Une barre : la tranche de la classe ; une case : année + classe |
+| Toutes les vidéos | La liste de P1 sur la sélection | La fiche |
+
+Terminé quand : ☑ seuils et découverte validés par moi et consignés (01 §3, §4) ☑ figures et listes listées,
+avec clic pour détailler ☑ complétion conforme à D-17 et D-42 (test) ☑ 200 ms tenues sur les deux pages
+(mesuré) ☑ vérifié en réel ☑ verts ☑ documentation.
+
+Fait : décisions D-61 à D-65 ; section `retention` des réglages (01 §6.3) ; tranches `duration`, `age`, `bar`,
+`discovered` ; mesures dans `private/` ; journal du 08/12/2026.
 
 ## P5 — Ma relation avec les chaînes
 
