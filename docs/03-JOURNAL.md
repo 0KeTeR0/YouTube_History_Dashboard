@@ -418,3 +418,33 @@ Points ouverts pour la suite :
 - P5 réutilise `sessions()` pour les chemins de découverte ; P8 (Takeout) relèvera la couverture, que les
   figures affichent déjà.
 - `.claude/launch.json` reste hors de git sans être ignoré (point ouvert de P1).
+
+## 2026-12-08 — Orchestration — revue de P3, consigne de P4
+
+Branche / commits : `main`, un commit de documentation (consigne et phases), fait dans une copie de travail
+temporaire de `main` (la copie partagée restait sur `feat/p3-heures`, identique à `main`) ; pas encore poussé
+(D-32).
+
+Fait :
+- Revue de P3 : fusion `f3b3825` dans `main`, poussée avec mon accord ; tests, typecheck, lint et build relancés
+  en local, verts ; CI Windows verte sur `main` et sur `feat/p3-heures`.
+- Consigne P4 relue avec ce que P0 à P3 ont livré : pages et listes existantes (D-41, D-45), `completion` (D-42),
+  base des moyennes (D-50), tranches, composant `Chart`, champs du dataset pour l'âge au visionnage, script de
+  mesure de `private/` ; à proposer avant de coder : seuils de la rétention, découverte face aux filtres, règle
+  commune des égalités (point ouvert de P2) ; tableau « face à la période » ; nouvelles tranches avec leurs
+  tests ; 200 ms sur les deux pages, sans alourdir « Le temps » ; décisions à partir de D-61. 02 §P4 mise à
+  jour.
+
+Problèmes rencontrés : la copie partagée était restée sur la branche de P3 ; plutôt que de changer sa branche,
+commit fait depuis une copie de travail temporaire de `main` (`git worktree`), retirée ensuite.
+
+Décisions : aucune nouvelle.
+
+Non vérifié en réel : `npm start` n'a pas été relancé par cette revue.
+
+Points ouverts pour la suite :
+- Ouvert par P3, à décider : un seul avertissement de couverture en tête de la seconde moitié de « Le temps »
+  au lieu d'un par carte.
+- Ouverts par P2 : script de mesure comme outil du dépôt ; logos ronds dans les étiquettes d'ECharts.
+- `.claude/launch.json` : toujours ni ignoré ni commité.
+- Consignes P5 à P8 : à relire après la revue de chaque phase.

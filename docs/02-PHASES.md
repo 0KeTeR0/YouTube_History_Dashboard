@@ -145,10 +145,14 @@ Fait : décisions D-56 à D-60 ; tranches `hour`, `weekday` et `session` ; mesur
   concentration (part des 10 premières, par année).
 - Vidéos (§7) : plus revues, première vue, plus longue, plus courte, plus ancienne ; durée des vidéos regardées
   (répartition et évolution par année) ; âge au visionnage ; complétion (répartition de la barre).
+- À me proposer avant de coder : seuils de la rétention et nombre minimal de barres ; découverte face aux
+  filtres ; règle commune des égalités, si utile.
+- Aucune figure n'ignore la période (D-50) : comportement de chaque figure écrit ici, comme en §P2 et §P3.
 - Hors de cette phase : coups de foudre et délaissées (P5), éléments API (P7).
 
-Terminé quand : ☐ figures et listes listées, avec clic pour détailler ☐ complétion conforme à D-17 et D-42 (test) ☐
-vérifié en réel ☐ verts ☐ documentation.
+Terminé quand : ☐ seuils et découverte validés par moi et consignés (01 §3, §4) ☐ figures et listes listées,
+avec clic pour détailler ☐ complétion conforme à D-17 et D-42 (test) ☐ 200 ms tenues sur les deux pages
+(mesuré) ☐ vérifié en réel ☐ verts ☐ documentation.
 
 ## P5 — Ma relation avec les chaînes
 
