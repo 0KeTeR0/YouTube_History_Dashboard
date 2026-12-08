@@ -319,3 +319,30 @@ Points ouverts pour la suite :
 - `.claude/launch.json` reste hors de git sans être ignoré (point ouvert de P1).
 - P3 complète « Le temps » sous les figures de P2 ; `Time.tsx` calcule déjà les jours de la période et la série
   quotidienne une fois pour la page.
+
+## 2026-12-08 — Orchestration — revue de P2, consigne de P3
+
+Branche / commits : `main`, un commit de documentation (consigne et phases) ; pas encore poussé (D-32).
+
+Fait :
+- Revue de P2 : fusion `84b2d9c` dans `main`, poussée avec mon accord ; tests, typecheck et lint relancés en
+  local, verts.
+- Consigne P3 relue avec ce que P0 à P2 ont livré : champs d'heure du dataset et code à réutiliser (`days.ts`,
+  tranches, `Time.tsx`, composant `Chart`, échelle du calendrier, script de mesure de `private/`) ; une séance
+  qui voudrait les autres ouvertures demande un changement du contrat du dataset, à proposer ; le rattachement
+  de minuit à 2 h ne vaut que pour les figures de P3 ; seuil de couverture faible à proposer avec le reste ;
+  comportement face à la période (D-50) ; nouvelles tranches avec leurs tests ; mesure hors du panneau caché ;
+  décisions à partir de D-56. 02 §P3 mise à jour.
+
+Problèmes rencontrés : pas de réseau pendant la revue (`git fetch` et `gh` refusés) : la CI de P2 n'a pas été
+revue ici, elle l'a été par la session P2.
+
+Décisions : aucune nouvelle.
+
+Non vérifié en réel : `npm start` n'a pas été relancé par cette revue.
+
+Points ouverts pour la suite :
+- Ouverts par P2, à décider : faire du script de mesure de `private/` un outil du dépôt ; logos ronds dans les
+  étiquettes d'ECharts ; règles d'égalité communes (P4).
+- `.claude/launch.json` : toujours ni ignoré ni commité.
+- Consignes P4 à P8 : à relire après la revue de chaque phase.

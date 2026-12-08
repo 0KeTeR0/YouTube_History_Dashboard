@@ -109,8 +109,10 @@ Fait : décisions D-50 à D-55 ; tranche `days` ; mesures dans `private/` ; jour
   typique.
 - Toute figure qui dépend de l'heure n'utilise que les visionnages à l'heure connue et affiche sa couverture
   (D-13).
-- À me proposer avant de coder : la définition de la « plage d'activité », et celle d'une séance avec des
-  visionnages dont on ne connaît que la première ouverture.
+- À me proposer avant de coder : la définition de la « plage d'activité », celle d'une séance avec des
+  visionnages dont on ne connaît que la première ouverture, le rattachement des visionnages de minuit à 2 h, et
+  le seuil de l'avertissement de couverture faible.
+- Aucune figure n'ignore la période (D-50) : comportement de chaque figure écrit ici, comme en §P2.
 
 Terminé quand : ☐ figures listées, avec clic pour détailler ☐ couverture affichée et testée ☐ définitions
 validées par moi et consignées (01 §3, §4) ☐ vérifié en réel ☐ verts ☐ documentation.
