@@ -54,8 +54,10 @@ Dans le tableau de bord :
 - la **Vue d'ensemble** donne chiffres clés, moyennes (la base du calcul est écrite dessous), jours les plus
   actifs, vidéos disparues et le nuage des logos des chaînes les plus regardées (ou leur histogramme) ;
   **Le temps** montre le calendrier d'activité d'une année, la timeline (zoom par la glissière du bas), les
-  séries et la course des chaînes (Lecture, Pause, glissière du mois). Toutes ces figures suivent les filtres,
-  période comprise ;
+  séries et la course des chaînes (Lecture, Pause, glissière du mois), puis les heures et les jours de la
+  semaine, la carte heure × jour, la part de la journée regardée et les séances (journées de 5 h à 5 h). Toutes
+  ces figures suivent les filtres, période comprise ; celles qui dépendent de l'heure disent pour quelle part des
+  visionnages l'heure est connue, et préviennent en dessous de 90 % ;
 - les pages **Les chaînes** et **Les vidéos** listent tout, triable par chaque colonne, avec recherche et filtre
   « exactement / au moins / au plus n » ; la recherche du haut cherche une vidéo ou une chaîne par son nom ;
 - l'adresse de la page (fragment après `#`) garde la page et le panneau ouverts : Précédent et F5 les
