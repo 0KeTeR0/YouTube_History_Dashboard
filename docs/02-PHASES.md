@@ -187,12 +187,15 @@ Fait : décisions D-61 à D-65 ; section `retention` des réglages (01 §6.3) ; 
   badge ».
 - Mur des coups de foudre ; histoire d'une chaîne en tête de sa fiche ; fidélité ou passade ; ères ; anciennes
   et nouvelles amours ; durée de vie des relations ; chemins de découverte (heure exacte : couverture affichée).
-- À me proposer avant de coder : si les badges suivent le filtre de période ou toute l'histoire ; la règle du
-  🔁 Retour de flamme, à vérifier sur les données (catalogue ⚠) ; l'hypothèse des chemins de découverte.
+- À me proposer avant de coder : si les badges suivent le filtre de période ou toute l'histoire ; 🎯 et 👋 par
+  les seuils de la rétention (D-62) ou des seuils à part ; la règle du 🔁 Retour de flamme, à vérifier sur les
+  données (catalogue ⚠) ; l'hypothèse des chemins de découverte ; l'histoire d'une chaîne face aux filtres.
+- Aucune figure n'ignore la période (D-50) sans le dire : comportement des figures et des badges écrit ici.
 
-Terminé quand : ☐ nombre de chaînes par badge égal à un recalcul indépendant sur ma sauvegarde (par exemple le
-script local `analyses/channels.mjs`, hors de git) ☐ figures listées ☐ vérifié en réel ☐ verts ☐
-documentation.
+Terminé quand : ☐ propositions validées par moi et consignées (01 §3, §4) ☐ nombre de chaînes par badge égal à
+un recalcul indépendant sur ma sauvegarde (par exemple le script local `analyses/channels.mjs`, adapté dans
+`private/`) ☐ figures listées ☐ 200 ms tenues là où les badges apparaissent (mesuré) ☐ vérifié en réel ☐ verts
+☐ documentation.
 
 ## P6 — Rétrospective annuelle
 

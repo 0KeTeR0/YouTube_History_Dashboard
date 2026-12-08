@@ -523,3 +523,33 @@ Points ouverts pour la suite :
 - Ouverts par P2 et P3, toujours à décider : script de mesure comme outil du dépôt ; logos ronds dans les
   étiquettes d'ECharts ; un seul avertissement de couverture sur « Le temps ».
 - `.claude/launch.json` : toujours ni ignoré ni commité.
+
+## 2026-12-08 — Orchestration — revue de P4, consigne de P5
+
+Branche / commits : `main`, un commit de documentation (consigne et phases), fait dans une copie de travail
+temporaire de `main` (la copie partagée restait sur `feat/p4-chaines-videos`, identique à `main`) ; pas encore
+poussé (D-32).
+
+Fait :
+- Revue de P4 : fusion `8150bc0` dans `main`, poussée avec mon accord ; tests, typecheck, lint et build relancés
+  en local, verts ; CI Windows verte sur `main` et sur `feat/p4-chaines-videos`.
+- Consigne P5 relue avec ce que P0 à P4 ont livré : code à réutiliser (`channels.ts`, `rank.ts`, découverte de
+  D-61, `sessions()` et couverture de P3, endroits où une chaîne apparaît, ajout d'une section des réglages,
+  script de mesure) ; à proposer avant de coder, en plus du cadrage : 🎯 et 👋 par les seuils de la rétention
+  (D-62) plutôt que des seuils en double, et l'histoire d'une chaîne face aux filtres (point ouvert de P1) ;
+  badges calculés une fois, pas par ligne (marge des 200 ms mince) ; recalcul indépendant sur une copie du
+  script local dans `private/`, sans modifier `analyses/` ; tableau « face à la période » ; décisions à partir
+  de D-66. 02 §P5 mise à jour.
+
+Problèmes rencontrés : aucun (même contournement que pour P4 : commit depuis une copie temporaire de `main`).
+
+Décisions : aucune nouvelle.
+
+Non vérifié en réel : `npm start` n'a pas été relancé par cette revue.
+
+Points ouverts pour la suite :
+- Ouverts par P2 à P4, à décider : script de mesure comme outil du dépôt (chaque phase en recopie un dans
+  `private/`) ; logos ronds dans les étiquettes d'ECharts ; un seul avertissement de couverture sur « Le
+  temps » ; ne dessiner que les figures visibles si une page approche des 200 ms.
+- `.claude/launch.json` : toujours ni ignoré ni commité.
+- Consignes P6 à P8 : à relire après la revue de chaque phase.
