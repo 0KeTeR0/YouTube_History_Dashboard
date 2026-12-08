@@ -553,3 +553,101 @@ Points ouverts pour la suite :
   temps » ; ne dessiner que les figures visibles si une page approche des 200 ms.
 - `.claude/launch.json` : toujours ni ignoré ni commité.
 - Consignes P6 à P8 : à relire après la revue de chaque phase.
+
+## 2026-12-08 — P5 — ma relation avec les chaînes
+
+Branche / commits : `feat/p5-relation` (depuis `44d2979`, la consigne de P5, qui part avec elle) : un commit de
+code, de tests et du contrat des réglages, un commit de documentation ; fusion `--no-ff` dans `main` en local,
+**pas poussée** (D-32).
+
+Fait :
+- Avant de coder, mesures sur ma sauvegarde (`private/`) et propositions validées : badges sur toute la
+  relation, les filtres ne choisissant que les chaînes montrées, 💔 au jour de la sauvegarde (D-66) ; 🎯 et 👋
+  par les seuils de la rétention (D-67) ; 🔁 resserré à au moins 5 vidéos avant la pause (D-68) ; chemins de
+  découverte placés dans les séances de la sélection, avec la cascade (D-69) ; histoire d'une chaîne sur toute
+  la relation, mois hors période grisés (D-70). Les définitions annoncées avec elles (⚡❤️ sans la part de 40 %,
+  🗄️ et 📅 sur les dates connues, ❤️ réglable, ères à 80 %, fidélité dès 2 vidéos, classes de durée de vie) sont
+  appliquées sans objection (D-71).
+- Couche de requêtes : `badges.ts` (faits de chaque chaîne en une passe sur tous ses visionnages, puis les 11
+  badges ; ❤️ par la règle des égalités et la n° 1 de chaque année) ; `relationship.ts` (mur et courbes des
+  coups de foudre, histoire mois par mois, fidélité, durée de vie, ères, amours, chemins de découverte) ;
+  `sessionLinks` dans `hours.ts` (les séances de P3, visionnage précédent de chacun). Tranches `badge`,
+  `lifespan`, `path` dans `SliceSchema`, `applySlices` (qui reçoit les badges et les chemins de l'état), la route
+  et les libellés. Le dataset ne change pas.
+- État : les badges sont un `computed` calculé une fois par dataset, temps regardé et seuils, jamais par un
+  filtre ; les chemins ne se calculent que si une figure ou une tranche les lit.
+- Réglages : section `badges` (01 §6.3), lue avec ses défauts quand elle manque ; seuils par paliers dans
+  « Réglages avancés » ; pastille « Badges : n seuils modifiés » qui les remet aux défauts ; « Tout retirer »
+  aussi.
+- Badges partout où une chaîne apparaît : listes des chaînes et des vidéos, nuage des logos (coin du logo,
+  infobulle, histogramme), boutons de chaîne des pages (dont les listes de la rétention), fiche ; chaque badge
+  a son infobulle qui dit pourquoi ; filtre « chaînes ayant tel badge » dans la liste des chaînes.
+- Page « Ma relation » (catalogue §6) : les badges (tuiles cliquables), le mur des coups de foudre (par année
+  de découverte, courbe des 60 jours), fidélité ou passade, les ères (frise des trimestres, bascule temps /
+  vidéos), anciennes et nouvelles amours (aires empilées, bascule), durée de vie des relations (classes,
+  médianes, en cours), comment je découvre (parts par année, couverture de l'heure, chaînes qui en ont fait
+  découvrir le plus). La fiche d'une chaîne commence par son histoire (phrase, raisons des badges, frise) ; la
+  courbe mensuelle de P1 y est remplacée par la frise.
+- Tests (61 de plus, 444 en tout) : historique synthétique construit visionnage par visionnage
+  (`test/fixtures/p5.ts`) ; chaque badge juste en dessous et juste au-dessus de ses seuils ; ❤️ avec égalités
+  à la coupe, mesure réglable et n° 1 d'une année ; badges inchangés par un filtre, recalculés par un seuil ;
+  phrase de l'histoire (chemin en cascade, coup de foudre, pic, retour, années, délaissée ; journée unique ;
+  relation en cours) ; mur et courbe, fidélité, durée de vie, ères (co-dominantes, trois au plus, fusion des
+  trimestres, bornes), amours, chemins (les sept façons) et figure des découvertes ; tranches (schéma,
+  `applySlices` avec et sans état, route aller-retour et refus, libellés) ; section `badges` (absente,
+  invalide, état, remise à zéro) ; page, filtre par badge, fiche, réglage et pastille.
+  Et le dessin du nuage de fidélité : séries fixes, classes de taille, point retrouvé sous le pointeur (D-72).
+- Recalcul indépendant (`private/`, copie adaptée de `analyses/channels.mjs`, règles réécrites en boucles
+  simples sur la sauvegarde brute, visionnages et barres par la voie de `npm run verify`) : **écart nul** pour
+  les 11 badges, chaîne par chaîne, sur deux sauvegardes successives.
+- En réel, sur ma sauvegarde (build de `npm start` dans Chrome sans interface, et serveur de développement ;
+  thèmes clair et sombre ; 1 100 à 1 500 px) : comptes des badges égaux aux mesures d'avant le code ; filtre
+  d'une année → tuiles « n sur N au total », mur vide quand aucun coup de foudre n'est découvert dans l'année,
+  couverture de l'heure et part des façons ; fiche d'une chaîne sous un filtre d'année → histoire entière, mois
+  hors période grisés, raisons des badges, reste de la fiche selon le filtre ; panneaux des tranches `badge`,
+  `lifespan` et `path` ; filtre par badge de la liste ; seuil d'un badge → pastille, chiffres recalculés,
+  pastille qui remet les défauts ; infobulle du nuage sur la bonne chaîne après plusieurs changements de
+  période ; aucune exception dans la console.
+- Mesure (`private/p5-measure.ts`, Chrome sans interface, build de `npm start`, quatre passes de 21 changements
+  par page à 1 500 et 1 100 px) : vue d'ensemble, « Les chaînes », « Ma relation », « Les vidéos » et « Le
+  temps » ont leurs médianes autour de la moitié de la cible ; un seul échantillon sur 84 dépasse 200 ms sur
+  « Ma relation » et un sur « Les vidéos », dans la même passe, que la passe suivante ne reproduit pas. Un seuil
+  de badge se règle bien sous la cible.
+
+Problèmes rencontrés (et résolution ou contournement) :
+- Première mesure de « Ma relation » au-delà de la cible sur tout l'historique. Un profil a montré que les
+  requêtes de P5 sont légères et que le nuage « Fidélité ou passade » (un point par chaîne d'au moins 2 vidéos)
+  coûtait la moitié du redessin. Style par série au lieu d'un style par point : insuffisant ; sans état de
+  survol, ou en rendu progressif : sans effet. Le mode « large » d'ECharts (un tracé par série) règle le coût,
+  mais une première version ne dessinait plus rien : ECharts 6 casse quand une série « large » vide est
+  fusionnée (reproduit sur une page d'essai hors du dépôt). Avec `largeThreshold: 1`, une série vide reste en
+  mode normal ; les tailles passent en cinq classes (une taille par série) (D-72).
+- La bascule des vidéos disparues redessinait toutes les figures de toute la relation alors que les chaînes
+  montrées ne changeaient pas : la page garde les mêmes lignes tant que l'ensemble des chaînes est le même.
+- Une nouvelle sauvegarde quotidienne est arrivée pendant la session : `npm start` a refait le dataset ; le
+  recalcul indépendant a été relancé dessus (écart nul aussi).
+- Des retouches de fichiers par un script Python ont écrit des fins de ligne CRLF : remises en LF par Biome.
+- Dans « Comment je découvre », les découvertes « après une vidéo disparue » étaient presque invisibles en thème
+  clair : un gris moyen de plus dans les thèmes des figures.
+
+Décisions : D-66 à D-72.
+
+Non vérifié en réel :
+- La fenêtre de Chrome ouverte par `npm start` : vu dans Chrome sans interface et dans le navigateur intégré,
+  mesuré sans interface, comme en P2 à P4.
+- Le clic sur chaque figure de la page n'a pas été refait à la main pour toutes : les tranches qu'ils ouvrent
+  sont testées, et les panneaux `badge`, `lifespan`, `path` vus en réel.
+- La CI GitHub (rien n'est poussé).
+
+Points ouverts pour la suite :
+- Un changement de méthode du temps regardé recalcule les badges sur toutes les pages qui les lisent (seul ❤
+  dépend du temps regardé) : à séparer si une page approche de la cible ; et « ne dessiner que les figures
+  visibles » reste la piste notée par P3 et P4.
+- Les infobulles d'ECharts (depuis P2) insèrent les noms de chaînes et de vidéos sans échappement HTML : la
+  politique de sécurité du contenu empêche tout script, mais un nom avec `<` s'afficherait mal. À corriger
+  partout d'un coup.
+- P6 : la rétrospective d'une année peut reprendre le mur des coups de foudre, les ères et les découvertes de
+  l'année.
+- Ouverts par P2 à P4, toujours à décider : script de mesure comme outil du dépôt ; logos ronds dans les
+  étiquettes d'ECharts ; un seul avertissement de couverture sur « Le temps ».
+- `.claude/launch.json` : toujours ni ignoré ni commité.
