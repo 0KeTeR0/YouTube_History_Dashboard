@@ -163,6 +163,17 @@ describe('slices', () => {
     expect(sliced({ kind: 'year', year: 2024 })).toHaveLength(3);
   });
 
+  it('by range of days, both bounds included (D-51)', () => {
+    expect(sliced({ kind: 'days', from: '2024-12-31', to: '2025-06-02' })).toEqual([
+      '2024-12-31',
+      '2024-12-31',
+      '2025-06-01',
+      '2025-06-02',
+    ]);
+    expect(sliced({ kind: 'days', from: '2025-06-03', to: '2025-06-03' })).toEqual(['2025-06-03']);
+    expect(sliced({ kind: 'days', from: '2025-01-01', to: '2025-05-31' })).toEqual([]);
+  });
+
   it('by channel and video, by YouTube id; an unknown id selects nothing', () => {
     expect(sliced({ kind: 'channel', channelId: channelId(1) })).toHaveLength(4);
     expect(sliced({ kind: 'video', videoId: videoId(1) })).toEqual([
@@ -185,6 +196,8 @@ describe('slices', () => {
   it('refuses a malformed slice', () => {
     expect(SliceSchema.safeParse({ kind: 'day', day: '12/03/2024' }).success).toBe(false);
     expect(SliceSchema.safeParse({ kind: 'channel', channelId: 'not-a-channel' }).success).toBe(false);
+    expect(SliceSchema.safeParse({ kind: 'days', from: '2024-03-12', to: '2024-03-11' }).success).toBe(false);
+    expect(SliceSchema.safeParse({ kind: 'days', from: '2024-03-12' }).success).toBe(false);
   });
 });
 

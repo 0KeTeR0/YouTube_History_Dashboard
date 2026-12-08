@@ -4,6 +4,7 @@ import { useAppState } from '../state/context.ts';
 import type { PageId } from '../state/route.ts';
 import { Overview } from './Overview.tsx';
 import { pageInfo } from './pages.ts';
+import { TimePage } from './Time.tsx';
 
 function Head(props: { id: PageId }) {
   const info = pageInfo(props.id);
@@ -45,6 +46,8 @@ export function PageView() {
   switch (page) {
     case 'overview':
       return <Overview />;
+    case 'time':
+      return <TimePage />;
     case 'channels':
     case 'videos':
       return <ListPage key={page} id={page} />;

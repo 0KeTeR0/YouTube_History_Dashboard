@@ -17,7 +17,7 @@ export const PAGE_INFO: readonly PageInfo[] = [
     tab: "Vue d'ensemble",
     title: "Vue d'ensemble",
     description:
-      'Accueil provisoire : les chiffres clés. Le nuage des logos, les moyennes et le jour le plus actif arrivent en P2.',
+      'Ce que je regarde, en gros : chiffres clés, moyennes, jours les plus actifs et les chaînes les plus regardées.',
     phase: null,
   },
   {
@@ -25,8 +25,8 @@ export const PAGE_INFO: readonly PageInfo[] = [
     tab: 'Le temps',
     title: 'Le temps',
     description:
-      'Calendrier, timeline, séries, course des chaînes (P2) ; heures, jours de la semaine et séances (P3).',
-    phase: 'P2–P3',
+      'Au fil des jours : calendrier, timeline, séries et course des chaînes. Heures, jours de la semaine et séances arrivent en P3.',
+    phase: 'P3',
   },
   {
     id: 'channels',

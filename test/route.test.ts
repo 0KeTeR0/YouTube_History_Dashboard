@@ -15,14 +15,19 @@ describe('slices in the URL', () => {
     { kind: 'year', year: 2024 },
     { kind: 'channel', channelId: channelId(7) },
     { kind: 'video', videoId: videoId(9) },
+    { kind: 'days', from: '2024-01-01', to: '2024-01-10' },
+    { kind: 'days', from: '2024-01-01', to: '2024-01-01' },
   ];
 
   it.each(slices)('round-trips %o', (slice) => {
     expect(decodeSlice(encodeSlice(slice))).toEqual(slice);
   });
 
-  it('writes months with two digits', () => {
+  it('writes months with two digits, ranges of days with two dots', () => {
     expect(encodeSlice({ kind: 'month', year: 2024, month: 3 })).toBe('month:2024-03');
+    expect(encodeSlice({ kind: 'days', from: '2024-01-01', to: '2024-01-10' })).toBe(
+      'days:2024-01-01..2024-01-10',
+    );
   });
 
   it.each([
@@ -32,6 +37,10 @@ describe('slices in the URL', () => {
     'channel:not-a-channel',
     'video:short',
     'badge:x',
+    'days:2024-01-10..2024-01-01',
+    'days:2024-01-01',
+    'days:2024-01-01..2024-01-02..2024-01-03',
+    'days:a..b',
     'nocolon',
   ])('refuses %s', (text) => {
     expect(decodeSlice(text)).toBeNull();
@@ -57,6 +66,13 @@ describe('routes', () => {
           ],
         },
         { kind: 'search', query: 'café & thé ?' },
+        {
+          kind: 'detail',
+          slices: [
+            { kind: 'channel', channelId: channelId(4) },
+            { kind: 'days', from: '2024-01-01', to: '2024-03-31' },
+          ],
+        },
         { kind: 'channel', channelId: channelId(2) },
         { kind: 'video', videoId: videoId(3) },
       ],

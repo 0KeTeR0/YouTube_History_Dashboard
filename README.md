@@ -51,6 +51,11 @@ Dans le tableau de bord :
   y a sa pastille (un clic la retire). Ils s'appliquent à toutes les pages et sont gardés d'une visite à l'autre ;
 - **clic** sur une barre d'une figure ou une ligne d'un tableau : la liste des vidéos et des chaînes
   correspondantes s'ouvre à droite ; un clic sur une vidéo ou une chaîne ouvre sa fiche ;
+- la **Vue d'ensemble** donne chiffres clés, moyennes (la base du calcul est écrite dessous), jours les plus
+  actifs, vidéos disparues et le nuage des logos des chaînes les plus regardées (ou leur histogramme) ;
+  **Le temps** montre le calendrier d'activité d'une année, la timeline (zoom par la glissière du bas), les
+  séries et la course des chaînes (Lecture, Pause, glissière du mois). Toutes ces figures suivent les filtres,
+  période comprise ;
 - les pages **Les chaînes** et **Les vidéos** listent tout, triable par chaque colonne, avec recherche et filtre
   « exactement / au moins / au plus n » ; la recherche du haut cherche une vidéo ou une chaîne par son nom ;
 - l'adresse de la page (fragment après `#`) garde la page et le panneau ouverts : Précédent et F5 les

@@ -2,11 +2,17 @@
  * French display of numbers, durations and days. Days are 'YYYY-MM-DD' strings or day numbers of the dataset
  * (D-19): they are cut, never parsed. Only the instants of the sources (backup, dataset) go through Intl, once.
  */
-import { dayOfNum, TIME_ZONE } from '../core/time.ts';
+import { civilOfDayNum } from '../core/query/index.ts';
+import { dayOfNum, TIME_ZONE, weekdayOfDayNum } from '../core/time.ts';
 
 const integer = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 
 export const formatNumber = (value: number) => integer.format(value);
+
+const oneDecimal = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+
+/** A count that may be fractional (an average): "3,4", "12", "1 250". */
+export const formatDecimal = (value: number) => (Math.abs(value) < 100 ? oneDecimal : integer).format(value);
 
 /** Watched time: "45 s", "12 min", "2 h 05", "4 480 h". */
 export function formatWatched(seconds: number): string {
@@ -69,6 +75,17 @@ const MONTHS = [
 ];
 
 export const monthName = (month: number) => MONTHS[month - 1] ?? String(month);
+
+const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+
+/** Name of the day of the week of a day number. */
+export const weekdayName = (dayNum: number) => WEEKDAYS[weekdayOfDayNum(dayNum)] as string;
+
+/** "mardi 12 mars 2024" (a day number, by arithmetic). */
+export function formatLongDay(dayNum: number): string {
+  const { year, month, day } = civilOfDayNum(dayNum);
+  return `${weekdayName(dayNum)} ${day} ${monthName(month)} ${year}`;
+}
 
 /** "mars 2024". */
 export const formatMonth = (year: number, month: number) => `${monthName(month)} ${year}`;

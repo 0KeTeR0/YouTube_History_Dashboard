@@ -21,13 +21,13 @@ export function Thumb(props: { videoId: string; large?: boolean }) {
 }
 
 /** A stable hue from a channel id, for the logo of a channel without one. */
-function hueOf(id: string): number {
+export function hueOf(id: string): number {
   let hash = 0;
   for (let index = 0; index < id.length; index++) hash = (hash * 31 + id.charCodeAt(index)) >>> 0;
   return hash % 360;
 }
 
-function initials(name: string | null): string {
+export function initials(name: string | null): string {
   if (name === null || name.trim() === '') return '?';
   return name
     .trim()

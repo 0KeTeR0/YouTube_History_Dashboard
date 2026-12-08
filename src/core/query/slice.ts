@@ -18,6 +18,10 @@ export const SliceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('year'), year: z.number().int() }),
   z.object({ kind: z.literal('channel'), channelId: ChannelIdSchema }),
   z.object({ kind: z.literal('video'), videoId: VideoIdSchema }),
+  /** A range of days, both included (a streak, a pause, what a bar of the race adds up; D-51). */
+  z
+    .object({ kind: z.literal('days'), from: DayStringSchema, to: DayStringSchema })
+    .refine((range) => range.from <= range.to, { message: 'from after to', path: ['to'] }),
 ]);
 export type Slice = z.infer<typeof SliceSchema>;
 
@@ -46,6 +50,14 @@ function matcher(prepared: PreparedDataset, slice: Slice): (index: number) => bo
     case 'video': {
       const video = prepared.videoIndexById.get(slice.videoId) ?? -1;
       return (index) => prepared.video[index] === video;
+    }
+    case 'days': {
+      const from = dayNumOf(slice.from);
+      const to = dayNumOf(slice.to);
+      return (index) => {
+        const day = prepared.dayNum[index] as number;
+        return day >= from && day <= to;
+      };
     }
   }
 }
