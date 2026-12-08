@@ -1,7 +1,7 @@
 /**
  * Slices (docs/01-ARCHITECTURE.md §2.3): what a click designates in a figure, as a serialisable descriptor.
- * Several slices combine (all must match). Days are 'YYYY-MM-DD' and videos and channels their YouTube ids, so
- * that a slice outlives a rebuild of the dataset (indices change, ids do not).
+ * Several slices combine (all must match). Days are 'YYYY-MM-DD', instants ISO 8601 and videos and channels
+ * their YouTube ids, so that a slice outlives a rebuild of the dataset (indices change, ids do not).
  */
 import { z } from 'zod';
 import { ChannelIdSchema, VideoIdSchema } from '../backup/model.ts';
@@ -9,6 +9,7 @@ import { dayNumOf } from '../time.ts';
 import type { PreparedDataset } from './prepare.ts';
 
 const DayStringSchema = z.iso.date();
+const InstantSchema = z.iso.datetime({ offset: true });
 
 export const SliceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('day'), day: DayStringSchema }),
@@ -22,6 +23,20 @@ export const SliceSchema = z.discriminatedUnion('kind', [
   z
     .object({ kind: z.literal('days'), from: DayStringSchema, to: DayStringSchema })
     .refine((range) => range.from <= range.to, { message: 'from after to', path: ['to'] }),
+  /** A clock hour (0–23) of the first opening: only the viewings whose hour is known (D-60). */
+  z.object({ kind: z.literal('hour'), hour: z.number().int().min(0).max(23) }),
+  /** A day of the week of the local day, 0 = Monday … 6 = Sunday: every viewing (D-60). */
+  z.object({ kind: z.literal('weekday'), weekday: z.number().int().min(0).max(6) }),
+  /**
+   * A session (D-57, D-60): the viewings whose first opening lies between the first openings of its first and
+   * last viewings, both included.
+   */
+  z
+    .object({ kind: z.literal('session'), from: InstantSchema, to: InstantSchema })
+    .refine((range) => Date.parse(range.from) <= Date.parse(range.to), {
+      message: 'from after to',
+      path: ['to'],
+    }),
 ]);
 export type Slice = z.infer<typeof SliceSchema>;
 
@@ -57,6 +72,19 @@ function matcher(prepared: PreparedDataset, slice: Slice): (index: number) => bo
       return (index) => {
         const day = prepared.dayNum[index] as number;
         return day >= from && day <= to;
+      };
+    }
+    case 'hour':
+      return (index) => prepared.hour[index] === slice.hour;
+    case 'weekday':
+      return (index) => prepared.weekday[index] === slice.weekday;
+    case 'session': {
+      // Read once per slice, outside the loop (D-19); a viewing without an hour has NaN and never matches.
+      const from = Date.parse(slice.from);
+      const to = Date.parse(slice.to);
+      return (index) => {
+        const at = prepared.atMs[index] as number;
+        return at >= from && at <= to;
       };
     }
   }

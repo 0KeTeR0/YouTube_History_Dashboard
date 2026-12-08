@@ -25,8 +25,8 @@ export const PAGE_INFO: readonly PageInfo[] = [
     tab: 'Le temps',
     title: 'Le temps',
     description:
-      'Au fil des jours : calendrier, timeline, séries et course des chaînes. Heures, jours de la semaine et séances arrivent en P3.',
-    phase: 'P3',
+      'Au fil des jours et des heures : calendrier, timeline, séries, course des chaînes, heures et jours de la semaine, séances.',
+    phase: null,
   },
   {
     id: 'channels',

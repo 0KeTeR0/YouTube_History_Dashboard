@@ -17,6 +17,12 @@ describe('slices in the URL', () => {
     { kind: 'video', videoId: videoId(9) },
     { kind: 'days', from: '2024-01-01', to: '2024-01-10' },
     { kind: 'days', from: '2024-01-01', to: '2024-01-01' },
+    { kind: 'hour', hour: 0 },
+    { kind: 'hour', hour: 23 },
+    { kind: 'weekday', weekday: 0 },
+    { kind: 'weekday', weekday: 6 },
+    { kind: 'session', from: '2024-01-01T20:00:00.000Z', to: '2024-01-01T21:10:00.000Z' },
+    { kind: 'session', from: '2024-01-01T20:00:00.000Z', to: '2024-01-01T20:00:00.000Z' },
   ];
 
   it.each(slices)('round-trips %o', (slice) => {
@@ -30,7 +36,25 @@ describe('slices in the URL', () => {
     );
   });
 
+  it('writes hours and days of the week as numbers, sessions as two instants', () => {
+    expect(encodeSlice({ kind: 'hour', hour: 1 })).toBe('hour:1');
+    expect(encodeSlice({ kind: 'weekday', weekday: 4 })).toBe('weekday:4');
+    expect(
+      encodeSlice({ kind: 'session', from: '2024-01-01T20:00:00.000Z', to: '2024-01-01T21:10:00.000Z' }),
+    ).toBe('session:2024-01-01T20:00:00.000Z..2024-01-01T21:10:00.000Z');
+  });
+
   it.each([
+    'hour:24',
+    'hour:-1',
+    'hour:1.5',
+    'hour:',
+    'weekday:7',
+    'weekday:lundi',
+    'session:2024-01-01T21:10:00.000Z..2024-01-01T20:00:00.000Z',
+    'session:2024-01-01T20:00:00.000Z',
+    'session:2024-01-01..2024-01-02',
+    'session:a..b',
     'day:2024-13-40',
     'month:2024-13',
     'year:24',
@@ -84,6 +108,30 @@ describe('routes', () => {
 
   it('formats a page without panel without query', () => {
     expect(formatRoute({ page: 'videos', panel: [] })).toBe('#/videos');
+  });
+
+  it('round-trips the slices of hours: a cell of the map, a session', () => {
+    const route: Route = {
+      page: 'time',
+      panel: [
+        {
+          kind: 'detail',
+          slices: [
+            { kind: 'weekday', weekday: 5 },
+            { kind: 'hour', hour: 1 },
+          ],
+        },
+        {
+          kind: 'detail',
+          slices: [{ kind: 'session', from: '2024-01-01T23:50:00.000Z', to: '2024-01-02T00:40:00.000Z' }],
+        },
+      ],
+    };
+    const hash = formatRoute(route);
+    expect(hash).toContain('detail=weekday%3A5%2Chour%3A1');
+    expect(parseRoute(hash)).toEqual(route);
+    // Written by hand, unencoded, it reads the same.
+    expect(parseRoute('#/time?detail=weekday:5,hour:1').panel).toEqual([route.panel[0]]);
   });
 
   it('drops invalid entries and keeps the valid ones in order', () => {

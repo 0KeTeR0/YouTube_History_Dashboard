@@ -6,6 +6,10 @@
  *   #/channels?detail=year:2022,channel:UC…&video=…   page "channels", panel: detail of 2022 × a channel, then
  *                                                     the card of a video on top
  *   #/time?detail=days:2024-01-01..2024-01-10         page "time", panel: detail of a range of days
+ *   #/time?detail=weekday:4,hour:1                    the Fridays (0 = Monday), from 1 h to 2 h
+ *   #/time?detail=session:2024-01-01T20:00:00.000Z..2024-01-01T21:10:00.000Z
+ *                                                     a session, by the first openings of its first and last
+ *                                                     viewings
  */
 import { type Slice, SliceSchema } from '../../core/query/index.ts';
 
@@ -41,6 +45,12 @@ export function encodeSlice(slice: Slice): string {
       return `video:${slice.videoId}`;
     case 'days':
       return `days:${slice.from}..${slice.to}`;
+    case 'hour':
+      return `hour:${slice.hour}`;
+    case 'weekday':
+      return `weekday:${slice.weekday}`;
+    case 'session':
+      return `session:${slice.from}..${slice.to}`;
   }
 }
 
@@ -72,11 +82,18 @@ export function decodeSlice(text: string): Slice | null {
     case 'video':
       candidate = { kind, videoId: value };
       break;
-    case 'days': {
+    case 'days':
+    case 'session': {
       const [from, to, ...rest] = value.split('..');
       candidate = rest.length === 0 && to !== undefined ? { kind, from, to } : null;
       break;
     }
+    case 'hour':
+      candidate = /^\d{1,2}$/.test(value) ? { kind, hour: Number(value) } : null;
+      break;
+    case 'weekday':
+      candidate = /^\d$/.test(value) ? { kind, weekday: Number(value) } : null;
+      break;
     default:
       return null;
   }

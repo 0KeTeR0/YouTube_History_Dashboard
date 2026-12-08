@@ -17,6 +17,13 @@ export type PreparedDataset = {
   month: Int32Array;
   /** Per viewing: bar, NaN when without bar. */
   bar: Float64Array;
+  /** Per viewing: day of the week of its local day, 0 = Monday … 6 = Sunday. */
+  weekday: Uint8Array;
+  /** Per viewing: local hour (0–23) and minute of its first opening, −1 when the hour is unknown. */
+  hour: Int8Array;
+  minute: Int8Array;
+  /** Per viewing: instant of its first opening in ms since the epoch, NaN when unknown (sessions, D-61). */
+  atMs: Float64Array;
   /** Per video: duration in seconds, NaN when unknown. */
   videoDuration: Float64Array;
   /** Per video: 1 when gone. */
@@ -40,12 +47,21 @@ export function prepareDataset(dataset: Dataset): PreparedDataset {
   const year = new Int32Array(viewingCount);
   const month = new Int32Array(viewingCount);
   const bar = new Float64Array(viewingCount);
+  const weekday = new Uint8Array(viewingCount);
+  const hour = new Int8Array(viewingCount);
+  const minute = new Int8Array(viewingCount);
+  const atMs = new Float64Array(viewingCount);
   viewings.forEach((viewing, index) => {
     video[index] = viewing.video;
     dayNum[index] = viewing.dayNum;
     year[index] = viewing.year;
     month[index] = viewing.month;
     bar[index] = viewing.bar ?? Number.NaN;
+    weekday[index] = viewing.weekday;
+    hour[index] = viewing.hour ?? -1;
+    minute[index] = viewing.minute ?? -1;
+    // The instants are read here, once per dataset, never in the loops of the figures (D-19).
+    atMs[index] = viewing.at === null ? Number.NaN : Date.parse(viewing.at);
   });
   const videoDuration = new Float64Array(videos.length);
   const videoGone = new Uint8Array(videos.length);
@@ -75,6 +91,10 @@ export function prepareDataset(dataset: Dataset): PreparedDataset {
     year,
     month,
     bar,
+    weekday,
+    hour,
+    minute,
+    atMs,
     videoDuration,
     videoGone,
     videoChannel,

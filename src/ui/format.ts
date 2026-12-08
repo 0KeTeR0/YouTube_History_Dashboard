@@ -78,8 +78,17 @@ export const monthName = (month: number) => MONTHS[month - 1] ?? String(month);
 
 const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 
+/** Name of a day of the week, 0 = Monday … 6 = Sunday. */
+export const weekdayLabel = (weekday: number) => WEEKDAYS[weekday] ?? String(weekday);
+
 /** Name of the day of the week of a day number. */
-export const weekdayName = (dayNum: number) => WEEKDAYS[weekdayOfDayNum(dayNum)] as string;
+export const weekdayName = (dayNum: number) => weekdayLabel(weekdayOfDayNum(dayNum));
+
+/** "18 h 05" (a clock time). */
+export const formatTime = (hour: number, minute: number) => `${hour} h ${String(minute).padStart(2, '0')}`;
+
+/** "de 23 h à 0 h": one clock hour. */
+export const formatHourRange = (hour: number) => `de ${hour} h à ${(hour + 1) % 24} h`;
 
 /** "mardi 12 mars 2024" (a day number, by arithmetic). */
 export function formatLongDay(dayNum: number): string {
