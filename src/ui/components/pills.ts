@@ -1,11 +1,14 @@
 /**
- * Pills of the side bar (docs/05-CATALOGUE.md §1, D-43): one per active filter, and one per watched-time setting
- * away from its default (it changes the figures too). A click on a pill takes that one back to its default.
+ * Pills of the side bar (docs/05-CATALOGUE.md §1, D-43): one per active filter, one per watched-time setting
+ * away from its default (it changes the figures too), and one for retention thresholds away from their defaults
+ * (D-62). A click on a pill takes that one back to its default.
  */
 import {
   DEFAULT_FILTERS,
+  DEFAULT_RETENTION,
   DEFAULT_WATCH_TIME,
   type Filters,
+  type RetentionSettings,
   type WatchTimeSettings,
 } from '../../core/settings.ts';
 import { formatDay, formatStep } from '../format.ts';
@@ -14,7 +17,10 @@ export type Pill = {
   id: string;
   label: string;
   /** What a click resets. */
-  reset: { filters: Partial<Filters> } | { watchTime: Partial<WatchTimeSettings> };
+  reset:
+    | { filters: Partial<Filters> }
+    | { watchTime: Partial<WatchTimeSettings> }
+    | { retention: RetentionSettings };
 };
 
 function periodLabel(period: Filters['period']): string | null {
@@ -38,7 +44,11 @@ function durationLabel(range: Filters['durationS']): string | null {
   return `Durée ≤ ${formatStep(range.max as number)}`;
 }
 
-export function activePills(watchTime: WatchTimeSettings, filters: Filters): Pill[] {
+export function activePills(
+  watchTime: WatchTimeSettings,
+  filters: Filters,
+  retention: RetentionSettings = DEFAULT_RETENTION,
+): Pill[] {
   const pills: Pill[] = [];
   const period = periodLabel(filters.period);
   if (period !== null)
@@ -85,6 +95,17 @@ export function activePills(watchTime: WatchTimeSettings, filters: Filters): Pil
       id: 'cap',
       label: `Plafond ${formatStep(watchTime.capS)}`,
       reset: { watchTime: { capS: DEFAULT_WATCH_TIME.capS } },
+    });
+  }
+  if (
+    retention.finishedMin !== DEFAULT_RETENTION.finishedMin ||
+    retention.abandonedMax !== DEFAULT_RETENTION.abandonedMax ||
+    retention.minBars !== DEFAULT_RETENTION.minBars
+  ) {
+    pills.push({
+      id: 'retention',
+      label: `Rétention ≥ ${retention.finishedMin} % / ≤ ${retention.abandonedMax} %, ${retention.minBars} barres`,
+      reset: { retention: DEFAULT_RETENTION },
     });
   }
   return pills;

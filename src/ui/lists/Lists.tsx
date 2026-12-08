@@ -27,7 +27,20 @@ type ListProps = {
   initialQuery?: string;
   /** What a click on a row does; defaults to opening the card in the side panel. */
   onOpen?: 'open' | 'push';
+  /** The count filter "exactly / at least / at most n", when the page drives it (a figure sets it). */
+  countFilter?: CountFilter;
+  onCountFilter?: (filter: CountFilter) => void;
 };
+
+export type CountFilter = { op: CountOp; n: number };
+
+/** The count filter of a list: its own state, or the page's when given. */
+function useCountFilter(props: ListProps): [CountFilter, (filter: CountFilter) => void] {
+  const [own, setOwn] = useState<CountFilter>({ op: 'atLeast', n: 1 });
+  if (props.countFilter !== undefined && props.onCountFilter !== undefined)
+    return [props.countFilter, props.onCountFilter];
+  return [own, setOwn];
+}
 
 function Toolbar(props: {
   query: string;
@@ -107,18 +120,20 @@ function useVisibleRows<R>(
   }, [rows, query, op, n, sort, columns, name, count]);
 }
 
-export function VideoList(props: ListProps) {
+export function VideoList(props: ListProps & { rows?: VideoRow[] }) {
   const state = useAppState();
   const data = useData();
   const watched = state.watched.value;
   const { dataset, search } = data;
+  const given = props.rows;
   const rows = useMemo(
-    () => videoRows(data.prepared, props.indices, watched),
-    [data, props.indices, watched],
+    () => given ?? videoRows(data.prepared, props.indices, watched),
+    [given, data, props.indices, watched],
   );
   const [query, setQuery] = useState(props.initialQuery ?? '');
-  const [op, setOp] = useState<CountOp>('atLeast');
-  const [n, setN] = useState(1);
+  const [{ op, n }, setFilter] = useCountFilter(props);
+  const setOp = (next: CountOp) => setFilter({ op: next, n });
+  const setN = (next: number) => setFilter({ op, n: next });
   const [sort, setSort] = useState<Sort>({ column: 'last', dir: 'desc' });
 
   const columns = useMemo(() => {
@@ -268,18 +283,20 @@ export function VideoList(props: ListProps) {
   );
 }
 
-export function ChannelList(props: ListProps) {
+export function ChannelList(props: ListProps & { rows?: ChannelRow[] }) {
   const state = useAppState();
   const data = useData();
   const watched = state.watched.value;
   const { dataset, search } = data;
+  const given = props.rows;
   const rows = useMemo(
-    () => channelRows(data.prepared, props.indices, watched),
-    [data, props.indices, watched],
+    () => given ?? channelRows(data.prepared, props.indices, watched),
+    [given, data, props.indices, watched],
   );
   const [query, setQuery] = useState(props.initialQuery ?? '');
-  const [op, setOp] = useState<CountOp>('atLeast');
-  const [n, setN] = useState(1);
+  const [{ op, n }, setFilter] = useCountFilter(props);
+  const setOp = (next: CountOp) => setFilter({ op: next, n });
+  const setN = (next: number) => setFilter({ op, n: next });
   const [sort, setSort] = useState<Sort>({ column: 'videos', dir: 'desc' });
 
   const columns = useMemo(() => {

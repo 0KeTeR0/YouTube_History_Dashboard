@@ -337,6 +337,25 @@ input[type="range"] {
   margin-top: auto;
 }
 
+/* Advanced settings (P4: retention), folded by default. */
+details.advanced {
+  > summary {
+    cursor: pointer;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-3);
+    margin-bottom: 10px;
+  }
+  h2.section {
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+}
+
 /* ── Main area ──────────────────────────────────────── */
 .main {
   display: grid;
@@ -1363,6 +1382,124 @@ table.figures.averages {
 .card .split + .coverage,
 .card .legend + .coverage {
   margin-top: 10px;
+}
+
+/* Channels and videos (P4). */
+.split.even.top {
+  margin: 0 0 16px;
+  align-items: stretch;
+}
+
+.channel-button,
+.video-button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: none;
+  padding: 3px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 13px;
+  &:hover {
+    background: var(--surface-2);
+    .name,
+    .title {
+      color: var(--accent);
+    }
+  }
+  .name,
+  .title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .note {
+    color: var(--text-2);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
+.channel-button {
+  .name {
+    flex: 1;
+  }
+}
+
+.video-button {
+  .text {
+    display: grid;
+    min-width: 0;
+  }
+  .note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.runs ol.videos {
+  padding-left: 22px;
+  li {
+    margin: 0;
+  }
+}
+
+.tied-out {
+  font-size: 12px;
+  color: var(--text-3);
+  margin: 4px 0 0 6px;
+}
+
+.muted.small {
+  font-size: 12.5px;
+}
+
+table.figures.counts {
+  margin-top: 4px;
+}
+
+table.figures.year-tops {
+  margin-top: 4px;
+  table-layout: fixed;
+  th:first-child,
+  td:first-child {
+    width: 64px;
+  }
+  th,
+  td {
+    text-align: left;
+  }
+  td {
+    padding: 2px 4px;
+  }
+}
+
+.extremes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  @media (width < 1100px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .over-cap {
+    font-size: 12.5px;
+    margin: 6px 0 0 6px;
+  }
+}
+
+/* The full list under the figures: a frame of its own height, the list scrolls inside. */
+.card.list-card {
+  height: min(78vh, 760px);
+  display: flex;
+  flex-direction: column;
+  .list-block {
+    min-height: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

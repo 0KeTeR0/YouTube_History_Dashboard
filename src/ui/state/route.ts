@@ -10,6 +10,11 @@
  *   #/time?detail=session:2024-01-01T20:00:00.000Z..2024-01-01T21:10:00.000Z
  *                                                     a session, by the first openings of its first and last
  *                                                     viewings
+ *   #/videos?detail=duration:600..900,year:2024       videos of 10 to 15 min watched in 2024 (`..60`: 1 min or
+ *                                                     less; `10800..`: more than 3 h); `age:3..7`, `age:..-1`;
+ *                                                     `bar:..10`, `bar:10..20`
+ *   #/channels?detail=discovered:2021-01-01..2021-12-31
+ *                                                     the channels discovered in 2021
  */
 import { type Slice, SliceSchema } from '../../core/query/index.ts';
 
@@ -27,6 +32,20 @@ export type Route = { page: PageId; panel: PanelEntry[] };
 export const HOME: Route = { page: 'overview', panel: [] };
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
+
+/** `min..max` of a range of values, an absent bound left empty. */
+const encodeRange = (range: { min: number | null; max: number | null }) =>
+  `${range.min ?? ''}..${range.max ?? ''}`;
+
+const NUMBER = /^-?\d+(\.\d+)?$/;
+
+/** The bounds of `min..max` (an empty bound: null); null when it is not two numbers or empties. */
+function decodeRange(value: string): { min: number | null; max: number | null } | null {
+  const [min, max, ...rest] = value.split('..');
+  if (rest.length > 0 || min === undefined || max === undefined) return null;
+  if ((min !== '' && !NUMBER.test(min)) || (max !== '' && !NUMBER.test(max))) return null;
+  return { min: min === '' ? null : Number(min), max: max === '' ? null : Number(max) };
+}
 
 /** `kind:value` of a slice, as written in the URL. */
 export function encodeSlice(slice: Slice): string {
@@ -51,6 +70,12 @@ export function encodeSlice(slice: Slice): string {
       return `weekday:${slice.weekday}`;
     case 'session':
       return `session:${slice.from}..${slice.to}`;
+    case 'duration':
+    case 'age':
+    case 'bar':
+      return `${slice.kind}:${encodeRange(slice)}`;
+    case 'discovered':
+      return `discovered:${slice.from}..${slice.to}`;
   }
 }
 
@@ -83,7 +108,8 @@ export function decodeSlice(text: string): Slice | null {
       candidate = { kind, videoId: value };
       break;
     case 'days':
-    case 'session': {
+    case 'session':
+    case 'discovered': {
       const [from, to, ...rest] = value.split('..');
       candidate = rest.length === 0 && to !== undefined ? { kind, from, to } : null;
       break;
@@ -94,6 +120,13 @@ export function decodeSlice(text: string): Slice | null {
     case 'weekday':
       candidate = /^\d$/.test(value) ? { kind, weekday: Number(value) } : null;
       break;
+    case 'duration':
+    case 'age':
+    case 'bar': {
+      const range = decodeRange(value);
+      candidate = range === null ? null : { kind, ...range };
+      break;
+    }
     default:
       return null;
   }

@@ -10,16 +10,48 @@ import { computeWatched, selectViewings } from './select.ts';
 export {
   type CalendarDay,
   type CalendarWindow,
-  type ChannelMetric,
   calendarDays,
   calendarWindows,
   channelDays,
   type DayState,
   levelOf,
   levelThresholds,
-  metricValue,
-  topChannels,
 } from './calendar.ts';
+export {
+  type ConcentrationPoint,
+  channelRowsByYear,
+  channelsWithAtLeast,
+  concentration,
+  type Discoveries,
+  discoveries,
+  type Followed,
+  followedLongest,
+  type Retention,
+  type RetentionRow,
+  retention,
+  retentionClass,
+  topChannelByYear,
+  VIDEO_THRESHOLDS,
+  type YearRows,
+  type YearTop,
+  yearRuns,
+} from './channels.ts';
+export {
+  AGE_CLASSES,
+  ageClass,
+  BAR_CLASSES,
+  barClass,
+  CLASSES,
+  type ClassRange,
+  type Dimension,
+  type Distribution,
+  DURATION_CLASSES,
+  distribution,
+  durationClass,
+  inClosed,
+  inOpenClosed,
+  medianOf,
+} from './classes.ts';
 export { cloudRadii, packCircles } from './cloud.ts';
 export {
   type Averages,
@@ -79,10 +111,23 @@ export {
 } from './lists.ts';
 export { type PreparedDataset, prepareDataset } from './prepare.ts';
 export { type ChannelRace, channelRace } from './race.ts';
+export {
+  type ChannelMetric,
+  compareChannels,
+  compareVideos,
+  compareVideosBy,
+  metricValue,
+  type Top,
+  topBy,
+  topChannels,
+  topWithTies,
+  type VideoMetric,
+} from './rank.ts';
 export { computeWatched, periodBounds, selectViewings } from './select.ts';
 export { applySlices, type Slice, SliceSchema } from './slice.ts';
 export { type Run, type Streaks, streaks } from './streaks.ts';
 export { defaultGranularity, type Granularity, type TimelineBucket, timelineBuckets } from './timeline.ts';
+export { type Extremes, extremes, mostWatchedAgain } from './videos.ts';
 
 export type Selection = {
   /** Watched seconds of every viewing of the dataset (index-aligned). */

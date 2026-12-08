@@ -6,10 +6,23 @@
 import { z } from 'zod';
 import { ChannelIdSchema, VideoIdSchema } from '../backup/model.ts';
 import { dayNumOf } from '../time.ts';
+import { type ClassRange, inClosed, inOpenClosed } from './classes.ts';
 import type { PreparedDataset } from './prepare.ts';
 
 const DayStringSchema = z.iso.date();
 const InstantSchema = z.iso.datetime({ offset: true });
+
+/** A range of values with at least one bound; `min` < `max` (or ≤ when both bounds are included). */
+function rangeSchema<K extends string>(kind: K, value: z.ZodNumber, closed: boolean) {
+  return z
+    .object({ kind: z.literal(kind), min: value.nullable(), max: value.nullable() })
+    .refine((range) => range.min !== null || range.max !== null, { message: 'no bound', path: ['max'] })
+    .refine(
+      (range) =>
+        range.min === null || range.max === null || (closed ? range.min <= range.max : range.min < range.max),
+      { message: 'min above max', path: ['max'] },
+    );
+}
 
 export const SliceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('day'), day: DayStringSchema }),
@@ -37,6 +50,16 @@ export const SliceSchema = z.discriminatedUnion('kind', [
       message: 'from after to',
       path: ['to'],
     }),
+  /** Duration of the video in seconds, `min` < duration ≤ `max`; unknown durations never match (D-64). */
+  rangeSchema('duration', z.number().nonnegative(), false),
+  /** Age of the video when watched, in days (day − day of publication), `min` ≤ age ≤ `max` (D-64). */
+  rangeSchema('age', z.number().int(), true),
+  /** Bar of the viewing (0–100), `min` < bar ≤ `max`; viewings without bar never match (D-64). */
+  rangeSchema('bar', z.number().min(0).max(100), false),
+  /** Channels discovered within these days, both included (D-61): every viewing of these channels. */
+  z
+    .object({ kind: z.literal('discovered'), from: DayStringSchema, to: DayStringSchema })
+    .refine((range) => range.from <= range.to, { message: 'from after to', path: ['to'] }),
 ]);
 export type Slice = z.infer<typeof SliceSchema>;
 
@@ -85,6 +108,38 @@ function matcher(prepared: PreparedDataset, slice: Slice): (index: number) => bo
       return (index) => {
         const at = prepared.atMs[index] as number;
         return at >= from && at <= to;
+      };
+    }
+    case 'duration': {
+      const range: ClassRange = slice;
+      // NaN (unknown duration) fails every comparison: it never matches.
+      return (index) => {
+        const seconds = prepared.videoDuration[prepared.video[index] as number] as number;
+        return !Number.isNaN(seconds) && inOpenClosed(range, seconds);
+      };
+    }
+    case 'age': {
+      const range: ClassRange = slice;
+      return (index) => {
+        const published = prepared.videoPublished[prepared.video[index] as number] as number;
+        return !Number.isNaN(published) && inClosed(range, (prepared.dayNum[index] as number) - published);
+      };
+    }
+    case 'bar': {
+      const range: ClassRange = slice;
+      return (index) => {
+        const bar = prepared.bar[index] as number;
+        return !Number.isNaN(bar) && inOpenClosed(range, bar);
+      };
+    }
+    case 'discovered': {
+      const from = dayNumOf(slice.from);
+      const to = dayNumOf(slice.to);
+      return (index) => {
+        const channel = prepared.videoChannel[prepared.video[index] as number] as number;
+        if (channel < 0) return false;
+        const day = prepared.channelDiscovery[channel] as number;
+        return day >= from && day <= to;
       };
     }
   }
