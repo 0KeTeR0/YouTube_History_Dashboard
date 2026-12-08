@@ -16,7 +16,10 @@ export function categoryBarsOption(props: {
   valueLabel: (value: number) => string;
   tooltip: (index: number) => string;
   colors: Colors;
+  /** Category labels slanted by this angle, all shown (long labels, e.g. classes). */
+  labelRotate?: number;
 }): ChartOption {
+  const rotate = props.labelRotate ?? 0;
   return {
     animationDuration: 300,
     tooltip: {
@@ -27,8 +30,12 @@ export function categoryBarsOption(props: {
         return first === undefined ? '' : props.tooltip(first.dataIndex);
       },
     },
-    grid: { left: 52, right: 12, top: 30, bottom: 26 },
-    xAxis: { type: 'category', data: props.categories, axisLabel: { hideOverlap: true } },
+    grid: { left: 52, right: 12, top: 30, bottom: rotate === 0 ? 26 : 52 },
+    xAxis: {
+      type: 'category',
+      data: props.categories,
+      axisLabel: rotate === 0 ? { hideOverlap: true } : { interval: 0, rotate },
+    },
     yAxis: {
       type: 'value',
       name: props.name,
@@ -49,7 +56,10 @@ export function categoryBarsOption(props: {
   };
 }
 
-/** The hour × day map: rows the days of the week (Monday on top), columns the hours of the journée. */
+/**
+ * The hour × day map: rows the days of the week (Monday on top), columns the hours of the journée. Also the map of
+ * the years × classes of the videos page (P4): rows the years, columns the classes.
+ */
 export function hourMapOption(props: {
   hours: string[];
   days: string[];
@@ -57,22 +67,25 @@ export function hourMapOption(props: {
   levels: number[];
   tooltip: (index: number) => string;
   colors: Colors;
+  /** Column labels slanted by this angle, all shown (long labels, e.g. classes). */
+  labelRotate?: number;
 }): ChartOption {
   const { colors } = props;
   const columns = props.hours.length;
+  const rotate = props.labelRotate ?? 0;
   return {
     animationDuration: 300,
     tooltip: {
       trigger: 'item',
       formatter: (params: unknown) => props.tooltip((params as { dataIndex: number }).dataIndex),
     },
-    grid: { left: 82, right: 12, top: 6, bottom: 26 },
+    grid: { left: 82, right: 12, top: 6, bottom: rotate === 0 ? 26 : 52 },
     xAxis: {
       type: 'category',
       data: props.hours,
       splitArea: { show: false },
       axisLine: { show: false },
-      axisLabel: { hideOverlap: true },
+      axisLabel: rotate === 0 ? { hideOverlap: true } : { interval: 0, rotate },
     },
     yAxis: { type: 'category', data: props.days, inverse: true, axisLine: { show: false } },
     visualMap: {

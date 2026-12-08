@@ -1,7 +1,21 @@
 /** Names shown for slices and panel entries. */
 import type { Dataset } from '../core/dataset.ts';
-import type { Slice } from '../core/query/index.ts';
-import { formatDay, formatHourRange, formatInstant, formatMonth, weekdayLabel } from './format.ts';
+import {
+  AGE_CLASSES,
+  BAR_CLASSES,
+  type ClassRange,
+  type Dimension,
+  DURATION_CLASSES,
+  type Slice,
+} from '../core/query/index.ts';
+import {
+  formatDay,
+  formatHourRange,
+  formatInstant,
+  formatMonth,
+  formatStep,
+  weekdayLabel,
+} from './format.ts';
 import type { PanelEntry } from './state/route.ts';
 
 export function channelName(dataset: Dataset, channelId: string): string {
@@ -36,6 +50,89 @@ export function sliceLabel(slice: Slice, dataset: Dataset): string {
       return `Les ${weekdayLabel(slice.weekday)}s`;
     case 'session':
       return sessionLabel(slice.from, slice.to);
+    case 'duration':
+      return `Vidéos ${durationPhrase(slice)}`;
+    case 'age':
+      return agePhrase(slice);
+    case 'bar':
+      return `Barre ${barPhrase(slice)}`;
+    case 'discovered':
+      return discoveredLabel(slice.from, slice.to);
+  }
+}
+
+const sameRange = (a: ClassRange, b: ClassRange) => a.min === b.min && a.max === b.max;
+
+/**
+ * Two bounds in seconds, in one unit when they share it: "1–4 min", "1–3 h", "30 min – 1 h" (`joiner` "–"), or
+ * "1 à 4 min", "30 min à 1 h" (`joiner` "à").
+ */
+function durationSpan(min: number, max: number, joiner: '–' | 'à'): string {
+  const join = joiner === '–' ? '–' : ' à ';
+  if (max < 3600 && min % 60 === 0 && max % 60 === 0) return `${min / 60}${join}${max / 60} min`;
+  if (min >= 3600 && min % 3600 === 0 && max % 3600 === 0) return `${min / 3600}${join}${max / 3600} h`;
+  return `${formatStep(min)} ${joiner} ${formatStep(max)}`;
+}
+
+/** "de 1 min ou moins", "de 1 à 4 min", "de plus de 3 h" (`min` excluded, `max` included). */
+function durationPhrase(range: ClassRange): string {
+  if (range.min === null) return `de ${formatStep(range.max as number)} ou moins`;
+  if (range.max === null) return `de plus de ${formatStep(range.min)}`;
+  return `de ${durationSpan(range.min, range.max, 'à')}`;
+}
+
+/** Labels of the age classes (AGE_CLASSES), short (axes) and as a phrase (slices). */
+const AGE_LABELS: readonly [string, string][] = [
+  ['avant', 'Vues avant leur date de publication'],
+  ['le jour même', 'Vues le jour de leur publication'],
+  ['1 j', 'Vues le lendemain de leur publication'],
+  ['2 j', 'Vues 2 jours après leur publication'],
+  ['3–7 j', 'Vues 3 à 7 jours après leur publication'],
+  ['8–30 j', 'Vues 8 à 30 jours après leur publication'],
+  ['1–3 mois', 'Vues 1 à 3 mois après leur publication'],
+  ['3–6 mois', 'Vues 3 à 6 mois après leur publication'],
+  ['6–12 mois', 'Vues 6 à 12 mois après leur publication'],
+  ['1–2 ans', 'Vues 1 à 2 ans après leur publication'],
+  ['2–5 ans', 'Vues 2 à 5 ans après leur publication'],
+  ['5 ans et +', 'Vues 5 ans ou plus après leur publication'],
+];
+
+function agePhrase(range: ClassRange): string {
+  const known = AGE_CLASSES.findIndex((candidate) => sameRange(candidate, range));
+  const label = AGE_LABELS[known];
+  if (label !== undefined) return label[1];
+  if (range.min === null) return `Vues jusqu'à ${range.max} jours après leur publication`;
+  if (range.max === null) return `Vues ${range.min} jours ou plus après leur publication`;
+  return `Vues ${range.min} à ${range.max} jours après leur publication`;
+}
+
+/** "de 0 à 10 %", "de 10 à 20 %" (`min` excluded: "10 %" means from 0 to 10 %). */
+function barPhrase(range: ClassRange): string {
+  return `de ${range.min ?? 0} à ${range.max ?? 100} %`;
+}
+
+function discoveredLabel(from: string, to: string): string {
+  if (from.slice(5) === '01-01' && to.slice(5) === '12-31' && from.slice(0, 4) === to.slice(0, 4))
+    return `Chaînes découvertes en ${from.slice(0, 4)}`;
+  if (from === to) return `Chaînes découvertes le ${formatDay(from)}`;
+  return `Chaînes découvertes du ${formatDay(from)} au ${formatDay(to)}`;
+}
+
+/** Short label of a class (axes of the distributions). */
+export function classLabel(dimension: Dimension, index: number): string {
+  switch (dimension) {
+    case 'duration': {
+      const range = DURATION_CLASSES[index] as ClassRange;
+      if (range.min === null) return `≤ ${formatStep(range.max as number)}`;
+      if (range.max === null) return `> ${formatStep(range.min)}`;
+      return durationSpan(range.min, range.max, '–');
+    }
+    case 'age':
+      return AGE_LABELS[index]?.[0] ?? String(index);
+    case 'bar': {
+      const range = BAR_CLASSES[index] as ClassRange;
+      return `${range.min ?? 0}–${range.max ?? 100} %`;
+    }
   }
 }
 

@@ -47,8 +47,9 @@ Options : `npm start -- --backup <fichier>`, `-- --force` (tout refaire), `-- --
 Dans le tableau de bord :
 
 - la **barre latérale** porte tous les réglages et filtres (période, temps regardé minimal, durée des vidéos,
-  vidéos disparues, méthode du temps regardé, visionnage sans barre, plafond) et le thème ; chaque filtre actif
-  y a sa pastille (un clic la retire). Ils s'appliquent à toutes les pages et sont gardés d'une visite à l'autre ;
+  vidéos disparues, méthode du temps regardé, visionnage sans barre, plafond), des **réglages avancés** repliés
+  (seuils de la rétention des chaînes) et le thème ; chaque filtre ou réglage actif y a sa pastille (un clic la
+  retire). Ils s'appliquent à toutes les pages et sont gardés d'une visite à l'autre ;
 - **clic** sur une barre d'une figure ou une ligne d'un tableau : la liste des vidéos et des chaînes
   correspondantes s'ouvre à droite ; un clic sur une vidéo ou une chaîne ouvre sa fiche ;
 - la **Vue d'ensemble** donne chiffres clés, moyennes (la base du calcul est écrite dessous), jours les plus
@@ -58,7 +59,11 @@ Dans le tableau de bord :
   semaine, la carte heure × jour, la part de la journée regardée et les séances (journées de 5 h à 5 h). Toutes
   ces figures suivent les filtres, période comprise ; celles qui dépendent de l'heure disent pour quelle part des
   visionnages l'heure est connue, et préviennent en dessous de 90 % ;
-- les pages **Les chaînes** et **Les vidéos** listent tout, triable par chaque colonne, avec recherche et filtre
+- **Les chaînes** montre combien de chaînes ont au moins n vidéos, celles suivies depuis le plus longtemps, la
+  plus regardée de chaque année, les découvertes, la rétention (chaînes finies ou abandonnées, seuils réglables)
+  et la concentration ; **Les vidéos**, les plus revues, les extrêmes (la plus longue sous le plafond), la durée
+  et l'âge des vidéos regardées et la complétion des visionnages. À égalité, chaque figure dit ce qui départage.
+  Les deux pages finissent par la liste complète, triable par chaque colonne, avec recherche et filtre
   « exactement / au moins / au plus n » ; la recherche du haut cherche une vidéo ou une chaîne par son nom ;
 - l'adresse de la page (fragment après `#`) garde la page et le panneau ouverts : Précédent et F5 les
   retrouvent.

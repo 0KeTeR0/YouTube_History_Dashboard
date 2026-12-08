@@ -448,3 +448,78 @@ Points ouverts pour la suite :
 - Ouverts par P2 : script de mesure comme outil du dépôt ; logos ronds dans les étiquettes d'ECharts.
 - `.claude/launch.json` : toujours ni ignoré ni commité.
 - Consignes P5 à P8 : à relire après la revue de chaque phase.
+
+## 2026-12-08 — P4 — les chaînes et les vidéos
+
+Branche / commits : `feat/p4-chaines-videos` (depuis `26a6455`, la consigne de P4, qui part avec elle) : un
+commit de code, de tests et du contrat des réglages (`779747e`), un commit de documentation ; fusion `--no-ff`
+dans `main` en local, **pas poussée** (D-32).
+
+Fait :
+- Avant les figures, mesures sur ma sauvegarde (`private/`) et propositions validées : découverte sur tout
+  l'historique, les filtres ne choisissant que les chaînes montrées (D-61) ; rétention finie à partir de 90 %,
+  abandonnée jusqu'à 35 %, à partir de 10 barres, **réglables à ma demande** (D-62) ; règle commune des
+  égalités, l'autre mesure départageant, dite par chaque figure (D-63). Les choix plus petits annoncés avec
+  (classes, nouvelles tranches, plus longue sous le plafond, clic sur le nombre de chaînes) sont appliqués sans
+  objection (D-64, D-65).
+- Couche de requêtes : `rank.ts` (règle des égalités, `topBy` en une passe, `topChannels` déplacé du
+  calendrier), `channels.ts` (au moins n vidéos, chaîne de l'année, découvertes, suivies depuis le plus
+  longtemps, rétention, concentration), `classes.ts` (classes de durée, d'âge et de barre, répartitions par
+  classe et par année × classe, médianes), `videos.ts` (plus revues, extrêmes). `prepareDataset` ajoute le jour
+  de publication des vidéos et la découverte des chaînes. Tranches `duration`, `age`, `bar` et `discovered` dans
+  `SliceSchema`, `applySlices`, la route et les libellés. Le dataset ne change pas.
+- Réglages : section `retention` (01 §6.3), lue avec ses défauts quand elle manque ; « Réglages avancés »
+  repliés dans la barre latérale (trois curseurs à paliers) ; pastille quand elle diffère des défauts.
+- « Les chaînes » (catalogue §5) : combien de chaînes (au moins / plus de n vidéos ; une ligne filtre la liste),
+  suivies depuis le plus longtemps, chaîne la plus regardée année par année (par temps et par vidéos),
+  découvertes (par année, moyennes par mois et par an), rétention (chiffres, nuage complétion × barres, listes
+  des finies et des abandonnées), concentration (part des 10 premières, par année), puis la liste complète.
+- « Les vidéos » (catalogue §7) : les plus revues et la première vue de la période, extrêmes (plus longues sous
+  le plafond, plus courtes, plus anciennes ; nombre au-delà du plafond cliquable), durée des vidéos regardées,
+  âge au visionnage et complétion des visionnages (barres par classe, carte années × classes, médianes,
+  visionnages sans valeur comptés à part), puis la liste complète. Les deux pages remplacent les listes seules
+  de P1.
+- Tests (75 de plus, 383 en tout) : dataset synthétique de quatre chaînes (`test/fixtures/p4.ts`) ; règle des
+  égalités et `topBy` égal à un tri complet ; seuils de nombre de vidéos ; découvertes avec et sans filtre, et
+  sur une période ; suivies le plus longtemps ; rétention (arrondi, seuils, minimum de barres, ordre) ;
+  complétion par la barre de chaque visionnage (D-17, D-42) ; concentration ; classes et leurs tranches
+  (chaque classe égale à sa tranche), vue avant publication, vidéo disparue sans classe ; médiane par sélection
+  rapide égale à celle d'un tri, comptes pairs et impairs ; réglages (section absente, invalide, remise à zéro) ;
+  route aller-retour et refus ; pages (clics, valeurs des barres et des cartes, réglage, pastille).
+- En réel, sur ma sauvegarde (build de `npm start`, navigateur intégré, thèmes clair et sombre) : chiffres de
+  la rétention et des découvertes égaux à ceux mesurés avant de coder ; clic sur une barre de durée → liste de
+  la classe, autant de visionnages que l'infobulle ; réglage des barres minimales → pastille, réglage gardé,
+  chiffres recalculés, pastille qui remet les défauts ; aucune erreur dans la console hors les miniatures
+  introuvables de vidéos disparues (déjà vues en P1).
+- Mesure (`private/p4-measure.ts`, Chrome sans interface, build de `npm start`, 1 500 et 1 100 px de large) :
+  un changement de filtre jusqu'au dessin reste sous les 200 ms sur « Les chaînes » et « Les vidéos » (médianes
+  autour de la moitié de la cible) ; « Le temps », qui n'a pas changé, garde sa mesure de P3.
+
+Problèmes rencontrés (et résolution ou contournement) :
+- Première mesure de « Les vidéos » au-delà de la cible : les extrêmes triaient toutes les vidéos trois fois ;
+  `topBy` choisit les cinq premières en une passe. Un profil du processeur a ensuite montré les deux médianes
+  (tri complet) et les répartitions (une fonction appelée par visionnage) : médiane par sélection rapide,
+  classes calculées par des boucles simples. Trois passes de mesure ensuite : médianes autour de la moitié de
+  la cible, un seul échantillon sur 63 tout juste à la cible.
+- Le script de mesure visait le serveur d'une autre session (port 4173 occupé) : l'adresse est un argument ;
+  le serveur de cette session était sur le port 4174.
+- Biome refuse une aide nommée `valueOf` (masque un nom réservé) : renommée.
+- Libellés de durée à double espace et accord de « non compté(s) » : corrigés, avec des tests.
+
+Décisions : D-61 à D-65.
+
+Non vérifié en réel :
+- La fenêtre de Chrome ouverte par `npm start` : vu dans le navigateur intégré et mesuré dans Chrome sans
+  interface, comme en P2 et P3.
+- Les fenêtres étroites (moins de 1 100 px) : les extrêmes passent sur une colonne, sans plus de soin.
+- La méthode « effectivement regardé » : parcourue par la mesure, pas relue à l'œil.
+- La CI GitHub (rien n'est poussé).
+
+Points ouverts pour la suite :
+- Un seul échantillon de mesure de « Les vidéos » touche la cible ; si une phase alourdit la page, ne dessiner
+  que les figures visibles (déjà noté par P3 pour « Le temps »).
+- P5 : les badges s'afficheront dans les listes de ces pages et dans la rétention ; la découverte (D-61) et la
+  règle des égalités (D-63) sont prêtes à être reprises. P7 : petites et grandes chaînes, vues des vidéos.
+- Ouverts par P2 et P3, toujours à décider : script de mesure comme outil du dépôt ; logos ronds dans les
+  étiquettes d'ECharts ; un seul avertissement de couverture sur « Le temps ».
+- `.claude/launch.json` : toujours ni ignoré ni commité.

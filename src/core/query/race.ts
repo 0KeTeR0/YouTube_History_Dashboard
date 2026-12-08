@@ -3,9 +3,10 @@
  * videos) month after month since the start of the period, and the first channels at the end of each month.
  * Pure, two passes over the viewings; day numbers only (D-19).
  */
-import type { ChannelMetric } from './calendar.ts';
+
 import { civilOfDayNum, type DayRange, monthRange } from './days.ts';
 import type { PreparedDataset } from './prepare.ts';
+import type { ChannelMetric } from './rank.ts';
 
 export type ChannelRace = {
   /** Every month of the range, in order. */

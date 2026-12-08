@@ -19,6 +19,7 @@ const custom: Settings = {
     includeGone: false,
   },
   ui: { theme: 'dark' },
+  retention: { finishedMin: 85, abandonedMax: 40, minBars: 5 },
 };
 
 describe('reading the stored settings', () => {
@@ -52,7 +53,25 @@ describe('reading the stored settings', () => {
       watchTime: DEFAULT_SETTINGS.watchTime,
       filters: custom.filters,
       ui: DEFAULT_SETTINGS.ui,
+      retention: DEFAULT_SETTINGS.retention,
     });
+  });
+
+  it('reads a text stored before the retention section existed (P1 to P3) with its defaults', () => {
+    const { retention: _, ...before } = custom;
+    const read = readStoredSettings(JSON.stringify({ version: 1, ...before }));
+    expect(read).toEqual({ ...before, retention: DEFAULT_SETTINGS.retention });
+    expect(DEFAULT_SETTINGS.retention).toEqual({ finishedMin: 90, abandonedMax: 35, minBars: 10 });
+  });
+
+  it.each([
+    ['abandoned at the finished threshold', { finishedMin: 50, abandonedMax: 50, minBars: 10 }],
+    ['no bar required', { finishedMin: 90, abandonedMax: 35, minBars: 0 }],
+    ['a threshold above 100 %', { finishedMin: 101, abandonedMax: 35, minBars: 10 }],
+  ])('refuses retention thresholds with %s (the section falls back to its defaults)', (_, retention) => {
+    const read = readStoredSettings(JSON.stringify({ version: 1, ui: custom.ui, retention }));
+    expect(read.retention).toEqual(DEFAULT_SETTINGS.retention);
+    expect(read.ui).toEqual(custom.ui);
   });
 
   it.each([
@@ -114,14 +133,30 @@ describe('settings in the application state', () => {
     expect(state.filters.value.includeGone).toBe(false);
   });
 
-  it('resets the watched time and the filters, not the display', () => {
+  it('resets the watched time, the filters and the retention, not the display', () => {
     const state = createAppState({ storage: null });
     state.setTheme('dark');
     state.setFilters({ includeGone: false, minWatchedS: 60 });
     state.setWatchTime({ method: 'bar' });
+    state.setRetention({ minBars: 3 });
     state.resetAll();
     expect(state.filters.value).toEqual(DEFAULT_SETTINGS.filters);
     expect(state.watchTime.value).toEqual(DEFAULT_SETTINGS.watchTime);
+    expect(state.retention.value).toEqual(DEFAULT_SETTINGS.retention);
     expect(state.ui.value.theme).toBe('dark');
+  });
+
+  it('stores the retention thresholds and refuses "abandoned" at or above "finished"', () => {
+    const storage = memoryStorage();
+    const state = createAppState({ storage });
+    expect(state.setRetention({ finishedMin: 80, minBars: 5 })).toBe(true);
+    expect(readStoredSettings(storage.getItem(SETTINGS_STORAGE_KEY)).retention).toEqual({
+      finishedMin: 80,
+      abandonedMax: 35,
+      minBars: 5,
+    });
+    expect(state.setRetention({ abandonedMax: 80 })).toBe(false);
+    expect(state.retention.value.abandonedMax).toBe(35);
+    state.dispose();
   });
 });

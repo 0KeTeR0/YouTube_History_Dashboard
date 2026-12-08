@@ -9,6 +9,7 @@ import {
   CalendarComponent,
   DataZoomSliderComponent,
   GridComponent,
+  MarkLineComponent,
   TooltipComponent,
   VisualMapPiecewiseComponent,
 } from 'echarts/components';
@@ -26,6 +27,7 @@ echarts.use([
   CalendarComponent,
   DataZoomSliderComponent,
   GridComponent,
+  MarkLineComponent,
   TooltipComponent,
   VisualMapPiecewiseComponent,
   CanvasRenderer,

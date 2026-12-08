@@ -118,6 +118,17 @@ export function formatInstant(instant: string): string {
   return `${parts.day}/${parts.month}/${parts.year} à ${parts.hour}:${parts.minute}`;
 }
 
+/** A span of days: "12 jours", "5 mois", "1 an", "8 ans et 9 mois" (months of 365,25 / 12 days). */
+export function formatSpan(days: number): string {
+  if (days < 31) return `${formatNumber(days)} jour${days > 1 ? 's' : ''}`;
+  const months = Math.floor(days / (365.25 / 12));
+  if (months < 12) return `${months} mois`;
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  const yearText = `${years} an${years > 1 ? 's' : ''}`;
+  return rest === 0 ? yearText : `${yearText} et ${rest} mois`;
+}
+
 /** "1 vidéo", "2 vidéos". */
 export const plural = (count: number, one: string, many: string) =>
   `${formatNumber(count)} ${count > 1 ? many : one}`;

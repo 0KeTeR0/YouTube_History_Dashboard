@@ -1,7 +1,7 @@
 /**
  * Settings of the interface (docs/01-ARCHITECTURE.md §6.3; docs/05-CATALOGUE.md §1): watched time and global
- * filters (P0, read by the query layer), display (P1), and their versioned envelope in the `localStorage`
- * (tolerant reading, section by section; strict writing).
+ * filters (P0, read by the query layer), display (P1), thresholds of the retention of the channels (P4), and
+ * their versioned envelope in the `localStorage` (tolerant reading, section by section; strict writing).
  */
 import { z } from 'zod';
 
@@ -80,6 +80,24 @@ export type UiSettings = z.infer<typeof UiSettingsSchema>;
 export const DEFAULT_UI: UiSettings = UiSettingsSchema.parse({});
 
 /**
+ * Retention of the channels (D-62): a channel with at least `minBars` bars is finished when its completion,
+ * rounded to the percent, is at least `finishedMin`, abandoned when it is at most `abandonedMax`.
+ */
+export const RetentionSettingsSchema = z
+  .object({
+    finishedMin: z.number().int().min(1).max(100).default(90),
+    abandonedMax: z.number().int().min(0).max(99).default(35),
+    minBars: z.number().int().min(1).max(1000).default(10),
+  })
+  .refine((settings) => settings.abandonedMax < settings.finishedMin, {
+    message: 'abandoned at or above finished',
+    path: ['abandonedMax'],
+  });
+export type RetentionSettings = z.infer<typeof RetentionSettingsSchema>;
+
+export const DEFAULT_RETENTION: RetentionSettings = RetentionSettingsSchema.parse({});
+
+/**
  * Settings of the interface as kept in the `localStorage` (01 §6.3): one versioned envelope, one section per
  * concern. Reading is tolerant, section by section; writing is strict.
  */
@@ -91,30 +109,34 @@ export const StoredSettingsSchema = z.strictObject({
   watchTime: WatchTimeSettingsSchema,
   filters: FiltersSchema,
   ui: UiSettingsSchema,
+  retention: RetentionSettingsSchema,
 });
 
 export type Settings = {
   watchTime: WatchTimeSettings;
   filters: Filters;
   ui: UiSettings;
+  retention: RetentionSettings;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
   watchTime: DEFAULT_WATCH_TIME,
   filters: DEFAULT_FILTERS,
   ui: DEFAULT_UI,
+  retention: DEFAULT_RETENTION,
 };
 
 const SECTIONS = {
   watchTime: WatchTimeSettingsSchema,
   filters: FiltersSchema,
   ui: UiSettingsSchema,
+  retention: RetentionSettingsSchema,
 } as const;
 
 /**
  * Settings read from the stored text (null: nothing stored). Tolerant: unreadable text, an unknown version or a
- * missing envelope give the defaults; an invalid section falls back to its own defaults and leaves the others
- * as stored; a missing field takes its default.
+ * missing envelope give the defaults; an invalid or missing section (a text stored before it existed) falls back
+ * to its own defaults and leaves the others as stored; a missing field takes its default.
  */
 export function readStoredSettings(text: string | null): Settings {
   if (text === null) return DEFAULT_SETTINGS;
@@ -131,7 +153,12 @@ export function readStoredSettings(text: string | null): Settings {
     const parsed = SECTIONS[key].safeParse(envelope[key] ?? {});
     return (parsed.success ? parsed.data : DEFAULT_SETTINGS[key]) as Settings[K];
   };
-  return { watchTime: section('watchTime'), filters: section('filters'), ui: section('ui') };
+  return {
+    watchTime: section('watchTime'),
+    filters: section('filters'),
+    ui: section('ui'),
+    retention: section('retention'),
+  };
 }
 
 /** Text to store; throws on an invalid value (strict writing: a bug, never silently stored). */

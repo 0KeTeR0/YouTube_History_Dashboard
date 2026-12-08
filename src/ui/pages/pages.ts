@@ -33,7 +33,7 @@ export const PAGE_INFO: readonly PageInfo[] = [
     tab: 'Les chaînes',
     title: 'Les chaînes',
     description:
-      'Toutes les chaînes vues, selon les filtres. Classements, découvertes, rétention et concentration arrivent en P4.',
+      'Combien de chaînes, la plus regardée de chaque année, découvertes, fidélité, rétention, concentration, et la liste complète.',
     phase: null,
   },
   {
@@ -48,7 +48,7 @@ export const PAGE_INFO: readonly PageInfo[] = [
     tab: 'Les vidéos',
     title: 'Les vidéos',
     description:
-      'Toutes les vidéos vues, selon les filtres. Plus revues, extrêmes, durées, âge au visionnage et complétion arrivent en P4.',
+      'Les plus revues, les extrêmes, la durée et l’âge des vidéos regardées, la complétion, et la liste complète.',
     phase: null,
   },
   {

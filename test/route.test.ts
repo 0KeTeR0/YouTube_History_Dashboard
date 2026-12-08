@@ -23,6 +23,16 @@ describe('slices in the URL', () => {
     { kind: 'weekday', weekday: 6 },
     { kind: 'session', from: '2024-01-01T20:00:00.000Z', to: '2024-01-01T21:10:00.000Z' },
     { kind: 'session', from: '2024-01-01T20:00:00.000Z', to: '2024-01-01T20:00:00.000Z' },
+    { kind: 'duration', min: null, max: 60 },
+    { kind: 'duration', min: 600, max: 900 },
+    { kind: 'duration', min: 10_800, max: null },
+    { kind: 'age', min: null, max: -1 },
+    { kind: 'age', min: 0, max: 0 },
+    { kind: 'age', min: 1827, max: null },
+    { kind: 'bar', min: null, max: 10 },
+    { kind: 'bar', min: 90, max: 100 },
+    { kind: 'bar', min: 12.5, max: 37.5 },
+    { kind: 'discovered', from: '2021-01-01', to: '2021-12-31' },
   ];
 
   it.each(slices)('round-trips %o', (slice) => {
@@ -33,6 +43,16 @@ describe('slices in the URL', () => {
     expect(encodeSlice({ kind: 'month', year: 2024, month: 3 })).toBe('month:2024-03');
     expect(encodeSlice({ kind: 'days', from: '2024-01-01', to: '2024-01-10' })).toBe(
       'days:2024-01-01..2024-01-10',
+    );
+  });
+
+  it('writes ranges of values with an empty side for a missing bound (P4)', () => {
+    expect(encodeSlice({ kind: 'duration', min: 600, max: 900 })).toBe('duration:600..900');
+    expect(encodeSlice({ kind: 'duration', min: 10_800, max: null })).toBe('duration:10800..');
+    expect(encodeSlice({ kind: 'age', min: null, max: -1 })).toBe('age:..-1');
+    expect(encodeSlice({ kind: 'bar', min: null, max: 10 })).toBe('bar:..10');
+    expect(encodeSlice({ kind: 'discovered', from: '2021-01-01', to: '2021-12-31' })).toBe(
+      'discovered:2021-01-01..2021-12-31',
     );
   });
 
@@ -65,6 +85,19 @@ describe('slices in the URL', () => {
     'days:2024-01-01',
     'days:2024-01-01..2024-01-02..2024-01-03',
     'days:a..b',
+    'duration:..',
+    'duration:900..600',
+    'duration:600..600',
+    'duration:-5..60',
+    'duration:1e3..',
+    'duration:60',
+    'duration:1..2..3',
+    'age:7..3',
+    'age:1.5..3',
+    'bar:..120',
+    'bar:abc..10',
+    'discovered:2021-12-31..2021-01-01',
+    'discovered:2021',
     'nocolon',
   ])('refuses %s', (text) => {
     expect(decodeSlice(text)).toBeNull();

@@ -5,7 +5,6 @@
  */
 import type { Period } from '../settings.ts';
 import { civilOfDayNum, type DailySeries, type DayRange, yearRange } from './days.ts';
-import { type ChannelRow, channelRows } from './lists.ts';
 import type { PreparedDataset } from './prepare.ts';
 import { periodBounds } from './select.ts';
 
@@ -98,36 +97,6 @@ export function levelOf(value: number, thresholds: readonly number[]): number {
   let level = 1;
   for (const threshold of thresholds) if (value > threshold) level++;
   return level;
-}
-
-/** What ranks the channels: their watched time, or their distinct videos. */
-export type ChannelMetric = 'watched' | 'videos';
-
-export const metricValue = (row: ChannelRow, metric: ChannelMetric) =>
-  metric === 'watched' ? row.watchedS : row.videos;
-
-/**
- * The `count` first channels of a set of viewings by `metric` (then by the other metric, then the earliest
- * discovered), with their rows.
- */
-export function topChannels(
-  prepared: PreparedDataset,
-  indices: Uint32Array,
-  watched: Float64Array,
-  metric: ChannelMetric,
-  count: number,
-): ChannelRow[] {
-  const other: ChannelMetric = metric === 'watched' ? 'videos' : 'watched';
-  return channelRows(prepared, indices, watched)
-    .filter((row) => metricValue(row, metric) > 0)
-    .sort(
-      (a, b) =>
-        metricValue(b, metric) - metricValue(a, metric) ||
-        metricValue(b, other) - metricValue(a, other) ||
-        a.firstDayNum - b.firstDayNum ||
-        a.channel - b.channel,
-    )
-    .slice(0, count);
 }
 
 /** The days (sorted, distinct) on which a channel was watched among `indices`. */

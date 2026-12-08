@@ -10,9 +10,12 @@ import { batch, computed, effect, signal } from '@preact/signals';
 import { computeWatched, selectViewings } from '../../core/query/index.ts';
 import {
   DEFAULT_FILTERS,
+  DEFAULT_RETENTION,
   DEFAULT_WATCH_TIME,
   type Filters,
   FiltersSchema,
+  type RetentionSettings,
+  RetentionSettingsSchema,
   readStoredSettings,
   SETTINGS_STORAGE_KEY,
   storedSettingsText,
@@ -71,6 +74,8 @@ export function createAppState(options: AppStateOptions = {}) {
   const watchTime = signal<WatchTimeSettings>(stored.watchTime);
   const filters = signal<Filters>(stored.filters);
   const ui = signal(stored.ui);
+  /** Thresholds of the retention of the channels (D-62). */
+  const retention = signal<RetentionSettings>(stored.retention);
   const systemDark = signal(options.systemDark ?? false);
   const load = signal<LoadState>({ status: 'loading' });
   const today = signal(options.today ?? localDay(Date.now(), TIME_ZONE));
@@ -95,7 +100,12 @@ export function createAppState(options: AppStateOptions = {}) {
   );
 
   const stopPersisting = effect(() => {
-    const text = storedSettingsText({ watchTime: watchTime.value, filters: filters.value, ui: ui.value });
+    const text = storedSettingsText({
+      watchTime: watchTime.value,
+      filters: filters.value,
+      ui: ui.value,
+      retention: retention.value,
+    });
     try {
       storage?.setItem(SETTINGS_STORAGE_KEY, text);
     } catch {
@@ -126,12 +136,22 @@ export function createAppState(options: AppStateOptions = {}) {
     return true;
   }
 
-  /** Back to the default watched time and no filter (the display is kept). */
+  /** Applies a change of the retention thresholds; false (nothing changed) when the result is invalid. */
+  function setRetention(patch: Partial<RetentionSettings>): boolean {
+    const parsed = RetentionSettingsSchema.safeParse({ ...retention.value, ...patch });
+    if (!parsed.success) return false;
+    measured();
+    retention.value = parsed.data;
+    return true;
+  }
+
+  /** Back to the default watched time and retention, and no filter (the display is kept). */
   function resetAll() {
     measured();
     batch(() => {
       watchTime.value = DEFAULT_WATCH_TIME;
       filters.value = DEFAULT_FILTERS;
+      retention.value = DEFAULT_RETENTION;
     });
   }
 
@@ -147,6 +167,7 @@ export function createAppState(options: AppStateOptions = {}) {
     watchTime,
     filters,
     ui,
+    retention,
     systemDark,
     load,
     today,
@@ -157,6 +178,7 @@ export function createAppState(options: AppStateOptions = {}) {
     theme,
     setWatchTime,
     setFilters,
+    setRetention,
     resetAll,
     setTheme,
     /** Goes to a page; the side panel closes. */

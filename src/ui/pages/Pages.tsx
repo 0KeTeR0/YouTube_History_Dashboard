@@ -1,10 +1,11 @@
-/** The pages of the shell: the overview, the full lists of channels and videos, and the pages still to come. */
-import { ChannelList, VideoList } from '../lists/Lists.tsx';
+/** The pages of the shell: the overview, time, the channels and the videos, and the pages still to come. */
 import { useAppState } from '../state/context.ts';
 import type { PageId } from '../state/route.ts';
+import { ChannelsPage } from './Channels.tsx';
 import { Overview } from './Overview.tsx';
 import { pageInfo } from './pages.ts';
 import { TimePage } from './Time.tsx';
+import { VideosPage } from './Videos.tsx';
 
 function Head(props: { id: PageId }) {
   const info = pageInfo(props.id);
@@ -12,17 +13,6 @@ function Head(props: { id: PageId }) {
     <div class="page-head">
       <h1>{info.title}</h1>
       <p>{info.description}</p>
-    </div>
-  );
-}
-
-function ListPage(props: { id: 'channels' | 'videos' }) {
-  const selection = useAppState().selection.value;
-  return (
-    <div class="content fill">
-      <Head id={props.id} />
-      <div style={{ height: '16px', flex: 'none' }} />
-      {props.id === 'channels' ? <ChannelList indices={selection} /> : <VideoList indices={selection} />}
     </div>
   );
 }
@@ -49,8 +39,9 @@ export function PageView() {
     case 'time':
       return <TimePage />;
     case 'channels':
+      return <ChannelsPage />;
     case 'videos':
-      return <ListPage key={page} id={page} />;
+      return <VideosPage />;
     default:
       return <ComingPage id={page} />;
   }

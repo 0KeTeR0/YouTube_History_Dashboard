@@ -22,7 +22,7 @@ export type PreparedDataset = {
   /** Per viewing: local hour (0–23) and minute of its first opening, −1 when the hour is unknown. */
   hour: Int8Array;
   minute: Int8Array;
-  /** Per viewing: instant of its first opening in ms since the epoch, NaN when unknown (sessions, D-61). */
+  /** Per viewing: instant of its first opening in ms since the epoch, NaN when unknown (sessions, D-60). */
   atMs: Float64Array;
   /** Per video: duration in seconds, NaN when unknown. */
   videoDuration: Float64Array;
@@ -30,6 +30,13 @@ export type PreparedDataset = {
   videoGone: Uint8Array;
   /** Per video: index of its channel, -1 when none. */
   videoChannel: Int32Array;
+  /** Per video: day number of its publication, NaN when unknown (age at viewing: dayNum − this, D-19). */
+  videoPublished: Float64Array;
+  /**
+   * Per channel: its discovery, the day number of its first viewing in the whole dataset, whatever the period
+   * and the other filters (01 §3, D-61); -1 for a channel without viewing.
+   */
+  channelDiscovery: Int32Array;
   videoIndexById: ReadonlyMap<string, number>;
   channelIndexById: ReadonlyMap<string, number>;
   /**
@@ -66,11 +73,22 @@ export function prepareDataset(dataset: Dataset): PreparedDataset {
   const videoDuration = new Float64Array(videos.length);
   const videoGone = new Uint8Array(videos.length);
   const videoChannel = new Int32Array(videos.length);
+  const videoPublished = new Float64Array(videos.length);
   videos.forEach((row, index) => {
     videoDuration[index] = row.durationS ?? Number.NaN;
     videoGone[index] = row.gone ? 1 : 0;
     videoChannel[index] = row.channel ?? -1;
+    videoPublished[index] = row.publishedDayNum ?? Number.NaN;
   });
+  const channelDiscovery = new Int32Array(channels.length).fill(-1);
+  for (let index = 0; index < viewingCount; index++) {
+    const channel = videoChannel[video[index] as number] as number;
+    if (channel < 0) continue;
+    const day = dayNum[index] as number;
+    const known = channelDiscovery[channel] as number;
+    // No assumption on the order of the viewings: the earliest day wins.
+    if (known === -1 || day < known) channelDiscovery[channel] = day;
+  }
   let history: PreparedDataset['history'] = null;
   if (viewingCount > 0) {
     let first = Number.POSITIVE_INFINITY;
@@ -98,6 +116,8 @@ export function prepareDataset(dataset: Dataset): PreparedDataset {
     videoDuration,
     videoGone,
     videoChannel,
+    videoPublished,
+    channelDiscovery,
     videoIndexById: new Map(videos.map((row, index) => [row.id, index])),
     channelIndexById: new Map(channels.map((row, index) => [row.id, index])),
     history,

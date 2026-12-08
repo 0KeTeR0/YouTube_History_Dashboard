@@ -1,6 +1,7 @@
 /**
  * Side bar (docs/05-CATALOGUE.md §1, D-41): the backup read, the pills of the active filters, every global
- * filter and watched-time setting, the theme. Every change applies to every page at once.
+ * filter and watched-time setting, the advanced settings (thresholds of the retention, D-62), the theme. Every
+ * change applies to every page at once.
  */
 import type { Filters, Period } from '../../core/settings.ts';
 import { formatInstant, formatStep } from '../format.ts';
@@ -14,6 +15,10 @@ export const DURATION_STEPS = [
   0, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 5400, 7200, 10_800, 14_400,
 ] as const;
 export const CAP_STEPS = [1800, 3600, 5400, 7200, 10_800, 14_400, 21_600, 43_200, 86_400, 604_800] as const;
+/** Retention (D-62): the two ranges never meet, so that "abandoned" stays below "finished". */
+export const FINISHED_STEPS = [55, 60, 65, 70, 75, 80, 85, 90, 95, 100] as const;
+export const ABANDONED_STEPS = [10, 15, 20, 25, 30, 35, 40, 45, 50] as const;
+export const MIN_BARS_STEPS = [1, 2, 3, 5, 10, 15, 20, 30, 50] as const;
 
 const PERIOD_KINDS = [
   { value: 'all', label: 'Tout' },
@@ -49,7 +54,7 @@ function Source() {
 
 function Pills() {
   const state = useAppState();
-  const pills = activePills(state.watchTime.value, state.filters.value);
+  const pills = activePills(state.watchTime.value, state.filters.value, state.retention.value);
   return (
     <section>
       <h2 class="section">
@@ -66,11 +71,12 @@ function Pills() {
               class="pill"
               key={pill.id}
               title="Retirer"
-              onClick={() =>
-                'filters' in pill.reset
-                  ? state.setFilters(pill.reset.filters)
-                  : state.setWatchTime(pill.reset.watchTime)
-              }
+              onClick={() => {
+                const { reset } = pill;
+                if ('filters' in reset) state.setFilters(reset.filters);
+                else if ('watchTime' in reset) state.setWatchTime(reset.watchTime);
+                else state.setRetention(reset.retention);
+              }}
             >
               {pill.label} <span class="x">✕</span>
             </button>
@@ -259,6 +265,40 @@ function WatchTime() {
   );
 }
 
+/** Advanced settings, folded: the thresholds of the retention of the channels (D-62). */
+function Advanced() {
+  const state = useAppState();
+  const retention = state.retention.value;
+  return (
+    <details class="advanced">
+      <summary>Réglages avancés</summary>
+      <h2 class="section">Rétention des chaînes</h2>
+      <StepSlider
+        label="Finie à partir de"
+        steps={FINISHED_STEPS}
+        value={retention.finishedMin}
+        format={(value) => `${value} %`}
+        onChange={(finishedMin) => state.setRetention({ finishedMin })}
+      />
+      <StepSlider
+        label="Abandonnée jusqu'à"
+        steps={ABANDONED_STEPS}
+        value={retention.abandonedMax}
+        format={(value) => `${value} %`}
+        onChange={(abandonedMax) => state.setRetention({ abandonedMax })}
+      />
+      <StepSlider
+        label="Barres minimales"
+        steps={MIN_BARS_STEPS}
+        value={retention.minBars}
+        format={(value) => String(value)}
+        onChange={(minBars) => state.setRetention({ minBars })}
+        hint="Complétion moyenne d'une chaîne, arrondie au pour cent ; en dessous de ce nombre de barres, elle ne compte pas"
+      />
+    </details>
+  );
+}
+
 export function Sidebar() {
   const state = useAppState();
   return (
@@ -276,6 +316,7 @@ export function Sidebar() {
       <Pills />
       <FilterFields />
       <WatchTime />
+      <Advanced />
       <footer>
         <h2 class="section">Thème</h2>
         <Segmented
