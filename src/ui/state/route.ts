@@ -5,6 +5,7 @@
  *
  *   #/channels?detail=year:2022,channel:UC…&video=…   page "channels", panel: detail of 2022 × a channel, then
  *                                                     the card of a video on top
+ *   #/time?detail=days:2024-01-01..2024-01-10         page "time", panel: detail of a range of days
  */
 import { type Slice, SliceSchema } from '../../core/query/index.ts';
 
@@ -38,6 +39,8 @@ export function encodeSlice(slice: Slice): string {
       return `channel:${slice.channelId}`;
     case 'video':
       return `video:${slice.videoId}`;
+    case 'days':
+      return `days:${slice.from}..${slice.to}`;
   }
 }
 
@@ -69,6 +72,11 @@ export function decodeSlice(text: string): Slice | null {
     case 'video':
       candidate = { kind, videoId: value };
       break;
+    case 'days': {
+      const [from, to, ...rest] = value.split('..');
+      candidate = rest.length === 0 && to !== undefined ? { kind, from, to } : null;
+      break;
+    }
     default:
       return null;
   }

@@ -7,6 +7,42 @@ import { type KeyFigures, keyFigures, keyFiguresByYear } from './key-figures.ts'
 import type { PreparedDataset } from './prepare.ts';
 import { computeWatched, selectViewings } from './select.ts';
 
+export {
+  type CalendarDay,
+  type CalendarWindow,
+  type ChannelMetric,
+  calendarDays,
+  calendarWindows,
+  channelDays,
+  type DayState,
+  levelOf,
+  levelThresholds,
+  metricValue,
+  topChannels,
+} from './calendar.ts';
+export { cloudRadii, packCircles } from './cloud.ts';
+export {
+  type Averages,
+  averages,
+  busiestDays,
+  civilOfDayNum,
+  DAYS_PER_MONTH,
+  DAYS_PER_YEAR,
+  type DailySeries,
+  type DayRange,
+  type DayTotals,
+  dailySeries,
+  dayNumOfCivil,
+  dayString,
+  goneVideos,
+  isoWeekOf,
+  mondayOf,
+  monthRange,
+  periodRange,
+  type Rates,
+  rangeLength,
+  yearRange,
+} from './days.ts';
 export { type KeyFigures, keyFigures, keyFiguresByYear } from './key-figures.ts';
 export {
   type ChannelRow,
@@ -18,8 +54,11 @@ export {
   videoRows,
 } from './lists.ts';
 export { type PreparedDataset, prepareDataset } from './prepare.ts';
+export { type ChannelRace, channelRace } from './race.ts';
 export { computeWatched, periodBounds, selectViewings } from './select.ts';
 export { applySlices, type Slice, SliceSchema } from './slice.ts';
+export { type Run, type Streaks, streaks } from './streaks.ts';
+export { defaultGranularity, type Granularity, type TimelineBucket, timelineBuckets } from './timeline.ts';
 
 export type Selection = {
   /** Watched seconds of every viewing of the dataset (index-aligned). */

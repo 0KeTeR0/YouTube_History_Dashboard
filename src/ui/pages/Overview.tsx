@@ -1,12 +1,38 @@
 /**
- * Provisional overview (docs/02-PHASES.md P1): the key figures of P0 for the current selection, in total and by
- * year, and the banner of the duplicates (D-30). The figures of §3 arrive in P2. Follows every global filter.
+ * The overview (docs/05-CATALOGUE.md §3): key figures, averages per day, month and year, the busiest days, the
+ * gone videos, the cloud of logos of the most watched channels, and the key figures by year; the banner of the
+ * duplicates (D-30). Every figure follows every global filter, but the count of gone videos, which follows the
+ * period only (D-50). Averages divide by the days of the period within the history (D-50).
  */
 import { useMemo } from 'preact/hooks';
-import { selectionKeyFigures } from '../../core/query/index.ts';
+import {
+  type Averages,
+  averages,
+  busiestDays,
+  type DayRange,
+  type DayTotals,
+  dailySeries,
+  dayString,
+  goneVideos,
+  type KeyFigures,
+  periodRange,
+  rangeLength,
+  selectionKeyFigures,
+} from '../../core/query/index.ts';
 import { Chart } from '../charts/Chart.tsx';
 import { barOption } from '../charts/options.ts';
-import { formatDay, formatDays, formatNumber, formatPercent, formatWatched, plural } from '../format.ts';
+import { LogoCloud } from '../figures/LogoCloud.tsx';
+import {
+  formatDay,
+  formatDayNum,
+  formatDays,
+  formatDecimal,
+  formatLongDay,
+  formatNumber,
+  formatPercent,
+  formatWatched,
+  plural,
+} from '../format.ts';
 import { useAppState, useData } from '../state/context.ts';
 import { pageInfo } from './pages.ts';
 
@@ -27,17 +53,168 @@ export function DuplicatesBanner() {
   );
 }
 
+function KeyFigureTiles(props: { total: KeyFigures; periodDays: number }) {
+  const { total, periodDays } = props;
+  const method = useAppState().watchTime.value.method;
+  return (
+    <div class="tiles">
+      <div class="tile">
+        <div class="k">Vidéos vues</div>
+        <div class="v num">{formatNumber(total.videos)}</div>
+        <div class="s">distinctes</div>
+      </div>
+      <div class="tile">
+        <div class="k">Visionnages</div>
+        <div class="v num">{formatNumber(total.viewings)}</div>
+        <div class="s">une vidéo × un jour</div>
+      </div>
+      <div class="tile">
+        <div class="k">Temps regardé</div>
+        <div class="v num">{formatWatched(total.watchedS)}</div>
+        <div class="s">
+          {formatDays(total.watchedS)} · {method === 'bar' ? 'effectivement regardé' : 'durée des vidéos'}
+        </div>
+      </div>
+      <div class="tile">
+        <div class="k">Chaînes</div>
+        <div class="v num">{formatNumber(total.channels)}</div>
+        <div class="s">distinctes</div>
+      </div>
+      <div class="tile">
+        <div class="k">Période couverte</div>
+        <div class="v num small">
+          {total.firstDay === null || total.lastDay === null
+            ? '—'
+            : `${formatDay(total.firstDay)} → ${formatDay(total.lastDay)}`}
+        </div>
+        <div class="s">du premier au dernier visionnage retenu</div>
+      </div>
+      <div class="tile">
+        <div class="k">Jours actifs</div>
+        <div class="v num">{formatNumber(total.activeDays)}</div>
+        <div class="s">
+          {periodDays === 0
+            ? 'aucun jour dans la période'
+            : `${formatPercent(Math.round((total.activeDays / periodDays) * 100))} des ${formatNumber(periodDays)} jours de la période`}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AveragesCard(props: { averages: Averages | null; range: DayRange | null }) {
+  const { averages: values, range } = props;
+  return (
+    <div class="card">
+      <h3>Moyennes</h3>
+      {values === null || range === null ? (
+        <div class="sub">Aucun jour de la période dans l'historique.</div>
+      ) : (
+        <>
+          <table class="figures num averages">
+            <thead>
+              <tr>
+                <th />
+                <th>par jour</th>
+                <th>par jour actif</th>
+                <th>par mois</th>
+                <th>par an</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Temps regardé</td>
+                <td>{formatWatched(values.watchedS.perDay)}</td>
+                <td>
+                  {values.watchedS.perActiveDay === null ? '—' : formatWatched(values.watchedS.perActiveDay)}
+                </td>
+                <td>{formatWatched(values.watchedS.perMonth)}</td>
+                <td>{formatWatched(values.watchedS.perYear)}</td>
+              </tr>
+              <tr>
+                <td>Vidéos</td>
+                <td>{formatDecimal(values.viewings.perDay)}</td>
+                <td>
+                  {values.viewings.perActiveDay === null ? '—' : formatDecimal(values.viewings.perActiveDay)}
+                </td>
+                <td>{formatDecimal(values.viewings.perMonth)}</td>
+                <td>{formatDecimal(values.viewings.perYear)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="base">
+            Divisé par les <b class="num">{formatNumber(values.days)} jours de la période</b> (du{' '}
+            {formatDayNum(range.from)} au {formatDayNum(range.to)}, dans l'historique), soit{' '}
+            <span class="num">{formatDecimal(values.months)}</span> mois ou{' '}
+            <span class="num">{formatDecimal(values.years)}</span> ans de longueur moyenne (30,44 et 365,25
+            jours) ; « par jour actif » : par les <b class="num">{formatNumber(values.activeDays)} jours</b>{' '}
+            avec au moins un visionnage retenu. Les autres filtres ne changent pas cette base. Vidéos : les
+            visionnages (une vidéo revue un autre jour compte de nouveau).
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function DayTile(props: { title: string; day: DayTotals | null; by: 'viewings' | 'watched' }) {
+  const state = useAppState();
+  const { day } = props;
+  return (
+    <div class="tile">
+      <div class="k">{props.title}</div>
+      {day === null ? (
+        <div class="v num">—</div>
+      ) : (
+        <>
+          <div class="v num">
+            {props.by === 'viewings' ? plural(day.viewings, 'vidéo', 'vidéos') : formatWatched(day.watchedS)}
+          </div>
+          <div class="s">
+            <button
+              type="button"
+              class="link-button"
+              onClick={() =>
+                state.openPanel({ kind: 'detail', slices: [{ kind: 'day', day: dayString(day.dayNum) }] })
+              }
+            >
+              {formatLongDay(day.dayNum)}
+            </button>{' '}
+            ·{' '}
+            {props.by === 'viewings' ? formatWatched(day.watchedS) : plural(day.viewings, 'vidéo', 'vidéos')}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function Overview() {
   const state = useAppState();
   const data = useData();
+  const { prepared } = data;
   const selection = state.selection.value;
   const watched = state.watched.value;
-  const method = state.watchTime.value.method;
+  const { period, includeGone } = state.filters.value;
+  const today = state.today.value;
   const figures = useMemo(
-    () => selectionKeyFigures(data.prepared, { watched, indices: selection }),
-    [data, selection, watched],
+    () => selectionKeyFigures(prepared, { watched, indices: selection }),
+    [prepared, selection, watched],
+  );
+  const range = useMemo(() => periodRange(prepared, period, today), [prepared, period, today]);
+  const daily = useMemo(
+    () => (range === null ? null : dailySeries(prepared, selection, watched, range)),
+    [prepared, selection, watched, range],
   );
   const { total, byYear } = figures;
+  const periodDays = rangeLength(range);
+  const mean = useMemo(
+    () =>
+      averages({ viewings: total.viewings, watchedS: total.watchedS }, periodDays, daily?.activeDays ?? 0),
+    [total, periodDays, daily],
+  );
+  const busiest = useMemo(() => (daily === null ? null : busiestDays(daily)), [daily]);
+  const gone = useMemo(() => goneVideos(prepared, range), [prepared, range]);
   const option = useMemo(
     () =>
       barOption({
@@ -62,51 +239,30 @@ export function Overview() {
         <p>{info.description}</p>
       </div>
       <DuplicatesBanner />
-      <div class="tiles">
-        <div class="tile">
-          <div class="k">Vidéos vues</div>
-          <div class="v num">{formatNumber(total.videos)}</div>
-          <div class="s">distinctes</div>
-        </div>
-        <div class="tile">
-          <div class="k">Visionnages</div>
-          <div class="v num">{formatNumber(total.viewings)}</div>
-          <div class="s">une vidéo × un jour</div>
-        </div>
-        <div class="tile">
-          <div class="k">Temps regardé</div>
-          <div class="v num">{formatWatched(total.watchedS)}</div>
-          <div class="s">
-            {formatDays(total.watchedS)} · {method === 'bar' ? 'effectivement regardé' : 'durée des vidéos'}
-          </div>
-        </div>
-        <div class="tile">
-          <div class="k">Chaînes</div>
-          <div class="v num">{formatNumber(total.channels)}</div>
-          <div class="s">distinctes</div>
-        </div>
-        <div class="tile">
-          <div class="k">Période couverte</div>
-          <div class="v num small">
-            {total.firstDay === null || total.lastDay === null
-              ? '—'
-              : `${formatDay(total.firstDay)} → ${formatDay(total.lastDay)}`}
-          </div>
-          <div class="s">{plural(total.spanDays, 'jour', 'jours')}</div>
-        </div>
-        <div class="tile">
-          <div class="k">Jours actifs</div>
-          <div class="v num">{formatNumber(total.activeDays)}</div>
-          <div class="s">
-            {total.spanDays === 0
-              ? 'aucun'
-              : `${formatPercent(Math.round((total.activeDays / total.spanDays) * 100))} de la période`}
+      <KeyFigureTiles total={total} periodDays={periodDays} />
+      <div class="split">
+        <AveragesCard averages={mean} range={range} />
+        <div class="tiles stacked">
+          <DayTile title="Jour le plus actif (vidéos)" day={busiest?.byViewings ?? null} by="viewings" />
+          <DayTile title="Jour le plus actif (temps regardé)" day={busiest?.byWatched ?? null} by="watched" />
+          <div class="tile">
+            <div class="k">Vidéos disparues</div>
+            <div class="v num">{formatNumber(gone.gone)}</div>
+            <div class="s">
+              {gone.videos === 0
+                ? 'aucune vidéo vue dans la période'
+                : `${formatPercent(Math.round((gone.gone / gone.videos) * 100))} des ${formatNumber(gone.videos)} vidéos vues de la période`}
+              {' · '}selon la période seule{includeGone ? '' : ' (exclues des autres chiffres par le filtre)'}
+            </div>
           </div>
         </div>
       </div>
+      <LogoCloud range={range} />
       <div class="card">
-        <h3>Temps regardé par année</h3>
-        <div class="sub">Selon tous les filtres · clic sur une barre ou une ligne : détailler l'année</div>
+        <h3>Par année</h3>
+        <div class="sub">
+          Temps regardé · selon tous les filtres · clic sur une barre ou une ligne : détailler l'année
+        </div>
         {byYear.length === 0 ? (
           <div class="empty-page">Aucun visionnage avec les filtres actifs.</div>
         ) : (

@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <!-- The images of YouTube are asked for without telling the page that shows them (also from ECharts). -->
+    <meta name="referrer" content="no-referrer" />
     <!--
       No request leaves the page but YouTube's images (docs/01-ARCHITECTURE.md §2.2, §5.1): thumbnails
       (i.ytimg.com) and channel logos (yt3.ggpht.com). connect-src allows the dev server's live reload.

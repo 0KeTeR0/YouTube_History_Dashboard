@@ -26,6 +26,10 @@ export function sliceLabel(slice: Slice, dataset: Dataset): string {
       return channelName(dataset, slice.channelId);
     case 'video':
       return videoTitle(dataset, slice.videoId);
+    case 'days':
+      return slice.from === slice.to
+        ? `Le ${formatDay(slice.from)}`
+        : `Du ${formatDay(slice.from)} au ${formatDay(slice.to)}`;
   }
 }
 

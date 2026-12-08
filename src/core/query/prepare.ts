@@ -4,6 +4,7 @@
  * parse a date (D-19).
  */
 import type { Dataset } from '../dataset.ts';
+import { dayNumOf, localDay } from '../time.ts';
 
 export type PreparedDataset = {
   dataset: Dataset;
@@ -24,6 +25,11 @@ export type PreparedDataset = {
   videoChannel: Int32Array;
   videoIndexById: ReadonlyMap<string, number>;
   channelIndexById: ReadonlyMap<string, number>;
+  /**
+   * Days covered by the history (D-50): from the first viewing to the local day of the backup (or the last
+   * viewing, if later); null without any viewing.
+   */
+  history: { from: number; to: number } | null;
 };
 
 export function prepareDataset(dataset: Dataset): PreparedDataset {
@@ -49,6 +55,18 @@ export function prepareDataset(dataset: Dataset): PreparedDataset {
     videoGone[index] = row.gone ? 1 : 0;
     videoChannel[index] = row.channel ?? -1;
   });
+  let history: PreparedDataset['history'] = null;
+  if (viewingCount > 0) {
+    let first = Number.POSITIVE_INFINITY;
+    let last = Number.NEGATIVE_INFINITY;
+    for (const day of dayNum) {
+      if (day < first) first = day;
+      if (day > last) last = day;
+    }
+    // One instant read once per dataset (D-19: never in a loop).
+    const backupDay = dayNumOf(localDay(dataset.sources.backup.createdAt, dataset.timeZone));
+    history = { from: first, to: Math.max(last, backupDay) };
+  }
   return {
     dataset,
     viewingCount,
@@ -62,5 +80,6 @@ export function prepareDataset(dataset: Dataset): PreparedDataset {
     videoChannel,
     videoIndexById: new Map(videos.map((row, index) => [row.id, index])),
     channelIndexById: new Map(channels.map((row, index) => [row.id, index])),
+    history,
   };
 }

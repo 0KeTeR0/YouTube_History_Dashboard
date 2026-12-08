@@ -965,3 +965,351 @@ table.figures {
     transform: rotate(360deg);
   }
 }
+
+/* ── Figures of the overview and of time (P2) ───────── */
+.card-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 8px;
+  .sub {
+    margin-bottom: 0;
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  .seg {
+    grid-auto-columns: auto;
+  }
+  select {
+    padding: 4px 6px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface-2);
+    font-size: 12.5px;
+  }
+}
+
+.card > .seg {
+  display: inline-grid;
+  grid-auto-columns: auto;
+  margin-bottom: 10px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 16px;
+  margin-bottom: 16px;
+  align-items: start;
+  > .card {
+    margin-bottom: 0;
+  }
+  &.even {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    margin: 6px 0 0;
+  }
+  @media (width < 980px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tiles.stacked {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  .v {
+    font-size: 22px;
+  }
+}
+
+table.figures.averages {
+  margin-top: 6px;
+  td:first-child {
+    color: var(--text-2);
+  }
+}
+
+.base {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--text-2);
+  b {
+    color: var(--text);
+    font-weight: 600;
+  }
+}
+
+/* The cloud of logos: logos placed by the query layer, moved and resized smoothly when the choice changes. */
+.cloud {
+  position: relative;
+  overflow: hidden;
+  .logo {
+    position: absolute;
+    left: 0;
+    top: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--border);
+    box-shadow: 0 0 0 1.5px var(--surface);
+    transition:
+      transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
+      width 0.55s cubic-bezier(0.2, 0.8, 0.2, 1),
+      height 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: logo-in 0.45s ease-out;
+    img,
+    span {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      color: white;
+      font-weight: 700;
+    }
+    &:hover,
+    &:focus-visible {
+      box-shadow: 0 0 0 2px var(--accent);
+      z-index: 2;
+      outline: none;
+    }
+  }
+}
+
+.cloud-tip {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  z-index: 5;
+  max-width: 260px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  b {
+    display: inline-block;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+  }
+}
+
+@keyframes logo-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.ranking {
+  max-height: 560px;
+  overflow-y: auto;
+}
+
+/* The channel of the year, above the calendar. */
+.year-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  margin: 2px 0 8px;
+  &.empty {
+    color: var(--text-2);
+    font-size: 13px;
+  }
+  button {
+    border: 0;
+    background: none;
+    cursor: pointer;
+    text-align: left;
+    border-radius: 8px;
+  }
+  .lead {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 4px 8px 4px 4px;
+    animation: lead-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+    > span {
+      display: grid;
+    }
+    .k {
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .name {
+      font-size: 18px;
+      font-weight: 650;
+    }
+    .s {
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+    &:hover .name {
+      color: var(--accent);
+    }
+  }
+  .next {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 220px));
+    gap: 2px 10px;
+    button {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      width: 100%;
+      padding: 3px 6px;
+      font-size: 12.5px;
+      &:hover,
+      &[aria-pressed="true"] {
+        background: var(--surface-2);
+      }
+    }
+    .ava {
+      width: 20px;
+      height: 20px;
+      font-size: 9px;
+    }
+    .rank {
+      color: var(--text-3);
+      width: 12px;
+    }
+    .name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .value {
+      color: var(--text-2);
+    }
+  }
+}
+
+@keyframes lead-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 4px;
+  i {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+  }
+  .sep {
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    margin-left: 12px;
+  }
+  .dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+}
+
+.runs {
+  > .k {
+    font-size: 12px;
+    color: var(--text-2);
+    margin-bottom: 4px;
+  }
+  .best {
+    display: grid;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    .v {
+      font-size: 24px;
+      font-weight: 650;
+    }
+    .s {
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+    &:hover {
+      border-color: var(--accent);
+    }
+  }
+  ol {
+    margin: 8px 0 0;
+    padding-left: 22px;
+    font-size: 13px;
+    li {
+      margin: 2px 0;
+    }
+  }
+  .note {
+    margin-left: 6px;
+    font-size: 11.5px;
+    color: var(--text-3);
+    &::before {
+      content: "· ";
+    }
+  }
+}
+
+.race-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 6px;
+  .play {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 8px;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  input[type="range"] {
+    flex: 1;
+  }
+  .month {
+    min-width: 150px;
+    text-align: right;
+    font-size: 18px;
+    font-weight: 650;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud .logo,
+  .year-top .lead {
+    transition: none;
+    animation: none;
+  }
+}
