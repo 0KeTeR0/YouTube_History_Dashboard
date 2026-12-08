@@ -217,3 +217,27 @@ Points ouverts pour la suite :
 - Les fiches et la recherche suivent les filtres (D-44) : P5 dira si l'histoire d'une chaîne fait exception.
 - Le fichier `.claude/launch.json` (configurations du navigateur intégré pour `npm start` et `npm run dev`) est
   resté hors de git, comme réglage local.
+
+## 2026-12-08 — Orchestration — revue de P1, consigne de P2
+
+Branche / commits : `main`, un commit de documentation (consignes et phases) ; pas encore poussé (D-32).
+
+Fait :
+- Revue de P1 : fusion `f883103` dans `main`, poussée avec mon accord ; tests, typecheck et lint relancés en
+  local, verts ; CI Windows verte sur `main` et sur `feat/p1-coquille`.
+- Consigne P2 relue avec ce que P1 a livré : liste du code de P0 et P1 à réutiliser (état, route, composant
+  `Chart` et ses modules ECharts, accueil provisoire à remplacer, panneau et fiches) ; logos du nuage et
+  politique de sécurité du contenu (D-48) ; nouvelle sorte de tranche pour les suites et pauses, avec ses
+  tests ; mesures page à l'écran ; décisions à partir de D-50.
+- Consigne P4 et 02 : la complétion est fixée par D-42 (P1), la consigne ne la redemande plus.
+
+Problèmes rencontrés : aucun.
+
+Décisions : aucune nouvelle.
+
+Non vérifié en réel : `npm start` n'a pas été relancé par cette revue (fait par la session P1).
+
+Points ouverts pour la suite :
+- `.claude/launch.json` (configurations du navigateur intégré) reste hors de git sans être ignoré : à ignorer ou
+  à commiter, à décider.
+- Consignes P3 à P8 : à relire après la revue de chaque phase.

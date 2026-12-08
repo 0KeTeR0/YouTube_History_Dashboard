@@ -19,7 +19,7 @@ l'API (P7) viennent après.
 ## Contenu
 
 1. **Les chaînes** (catalogue §5).
-   - Liste complète, triable : vidéos vues, temps regardé, complétion (au sens choisi en P1 : voir 01 §3),
+   - Liste complète, triable : vidéos vues, temps regardé, complétion (D-42),
      première et dernière vue (elle complète la liste de P1).
    - Nombre de chaînes dont j'ai vu au moins / plus de n vidéos.
    - Chaîne la plus regardée, année par année (vidéos et temps regardé).
@@ -35,8 +35,8 @@ l'API (P7) viennent après.
    - Durée des vidéos regardées : répartition et évolution par année.
    - Âge d'une vidéo quand je la regarde.
    - Complétion : répartition de la barre, en rappelant que « 10 % » veut dire « de 0 à 10 % ».
-3. Complétion d'une vidéo et d'une chaîne : selon D-17 (la barre du visionnage qu'elle suit) ou la dernière barre
-   de la vidéo ? Propose-moi la règle avant de coder.
+3. Complétion d'une vidéo et d'une chaîne : la règle est fixée par P1 (D-42, barre de chaque visionnage) et
+   calculée dans `src/core/query/lists.ts` ; réutilise-la. Les seuils de la rétention restent à me proposer.
 4. Clic pour détailler partout ; calculs purs et testés.
 
 ## Vérification

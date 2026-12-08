@@ -106,7 +106,7 @@ validées par moi et consignées (01 §3, §4) ☐ vérifié en réel ☐ verts 
   (répartition et évolution par année) ; âge au visionnage ; complétion (répartition de la barre).
 - Hors de cette phase : coups de foudre et délaissées (P5), éléments API (P7).
 
-Terminé quand : ☐ figures et listes listées, avec clic pour détailler ☐ complétion conforme à D-17 (test) ☐
+Terminé quand : ☐ figures et listes listées, avec clic pour détailler ☐ complétion conforme à D-17 et D-42 (test) ☐
 vérifié en réel ☐ verts ☐ documentation.
 
 ## P5 — Ma relation avec les chaînes
