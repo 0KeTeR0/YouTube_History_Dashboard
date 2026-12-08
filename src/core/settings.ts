@@ -1,7 +1,8 @@
 /**
  * Settings of the interface (docs/01-ARCHITECTURE.md §6.3; docs/05-CATALOGUE.md §1): watched time and global
- * filters (P0, read by the query layer), display (P1), thresholds of the retention of the channels (P4), and
- * their versioned envelope in the `localStorage` (tolerant reading, section by section; strict writing).
+ * filters (P0, read by the query layer), display (P1), thresholds of the retention of the channels (P4) and of
+ * their badges (P5), and their versioned envelope in the `localStorage` (tolerant reading, section by section;
+ * strict writing).
  */
 import { z } from 'zod';
 
@@ -97,6 +98,58 @@ export type RetentionSettings = z.infer<typeof RetentionSettingsSchema>;
 
 export const DEFAULT_RETENTION: RetentionSettings = RetentionSettingsSchema.parse({});
 
+/** What ranks the channels for the badge "De cœur" (D-63): watched time or distinct videos. */
+export const HEART_METRICS = ['watched', 'videos'] as const;
+export type HeartMetric = (typeof HEART_METRICS)[number];
+
+const count = (max: number, value: number) => z.number().int().min(1).max(max).default(value);
+const share = (value: number) => z.number().int().min(1).max(100).default(value);
+
+/**
+ * Thresholds of the badges of the channels (docs/05-CATALOGUE.md §6.1, D-66 to D-68, D-71), judged on the whole
+ * history. 🎯 and 👋 have none of their own: they are the finished and abandoned channels of the retention
+ * (section `retention`, D-62, D-67).
+ */
+export const BadgeSettingsSchema = z.object({
+  /** ❤: the first `heartTop` channels by `heartMetric`, and the first of each year. */
+  heartMetric: z.enum(HEART_METRICS).default('watched'),
+  heartTop: count(100, 10),
+  /** ⚡: at least `crushVideos` videos in the first `windowDays` days, and at least `crushShare` % of all. */
+  crushVideos: count(1000, 10),
+  crushShare: share(40),
+  /** Days of the start of a channel (⚡, ⚡❤, 🗄) and of a comeback (🔁), the first one included. */
+  windowDays: count(365, 30),
+  /** ⚡❤: the start of ⚡ (without its share), then watched in at least `lastingYears` calendar years. */
+  lastingYears: count(50, 3),
+  /** 🏛: watched in at least `loyalYears` calendar years. */
+  loyalYears: count(50, 5),
+  /** 🔥: at least `marathonVideos` videos of the channel the same day. */
+  marathonVideos: count(1000, 10),
+  /**
+   * 🔁: at least `comebackBefore` videos, then `comebackGapDays` days or more without any viewing, then at
+   * least `comebackVideos` videos in the window.
+   */
+  comebackBefore: count(1000, 5),
+  comebackGapDays: count(3650, 365),
+  comebackVideos: count(1000, 5),
+  /** 💔: at least `neglectedVideos` videos, none for `neglectedDays` days or more at the day of the backup. */
+  neglectedVideos: count(10_000, 30),
+  neglectedDays: count(3650, 365),
+  /**
+   * 📅: at least `freshViewings` viewings of known publication day, at least `freshShare` % of them at most
+   * `freshDays` days after the publication.
+   */
+  freshViewings: count(1000, 10),
+  freshShare: share(50),
+  freshDays: z.number().int().min(0).max(365).default(2),
+  /** 🗄: ⚡, and at least `catchUpShare` % of the videos of its start more than `catchUpAgeDays` days old. */
+  catchUpShare: share(60),
+  catchUpAgeDays: count(3650, 365),
+});
+export type BadgeSettings = z.infer<typeof BadgeSettingsSchema>;
+
+export const DEFAULT_BADGES: BadgeSettings = BadgeSettingsSchema.parse({});
+
 /**
  * Settings of the interface as kept in the `localStorage` (01 §6.3): one versioned envelope, one section per
  * concern. Reading is tolerant, section by section; writing is strict.
@@ -110,6 +163,7 @@ export const StoredSettingsSchema = z.strictObject({
   filters: FiltersSchema,
   ui: UiSettingsSchema,
   retention: RetentionSettingsSchema,
+  badges: BadgeSettingsSchema,
 });
 
 export type Settings = {
@@ -117,6 +171,7 @@ export type Settings = {
   filters: Filters;
   ui: UiSettings;
   retention: RetentionSettings;
+  badges: BadgeSettings;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -124,6 +179,7 @@ export const DEFAULT_SETTINGS: Settings = {
   filters: DEFAULT_FILTERS,
   ui: DEFAULT_UI,
   retention: DEFAULT_RETENTION,
+  badges: DEFAULT_BADGES,
 };
 
 const SECTIONS = {
@@ -131,6 +187,7 @@ const SECTIONS = {
   filters: FiltersSchema,
   ui: UiSettingsSchema,
   retention: RetentionSettingsSchema,
+  badges: BadgeSettingsSchema,
 } as const;
 
 /**
@@ -158,6 +215,7 @@ export function readStoredSettings(text: string | null): Settings {
     filters: section('filters'),
     ui: section('ui'),
     retention: section('retention'),
+    badges: section('badges'),
   };
 }
 

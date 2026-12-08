@@ -8,6 +8,23 @@ import type { PreparedDataset } from './prepare.ts';
 import { computeWatched, selectViewings } from './select.ts';
 
 export {
+  allViewings,
+  BADGE_IDS,
+  type BadgeId,
+  badgeBit,
+  badgesOf,
+  type ChannelBadges,
+  type ChannelFacts,
+  type ChannelViewings,
+  type Comeback,
+  channelBadges,
+  channelFacts,
+  hasBadge,
+  isCrush,
+  monthOf,
+  viewingsByChannel,
+} from './badges.ts';
+export {
   type CalendarDay,
   type CalendarWindow,
   calendarDays,
@@ -93,8 +110,10 @@ export {
   longestSessions,
   SESSION_GAP_MS,
   type Session,
+  type SessionLinks,
   type SessionStats,
   sessionDurationS,
+  sessionLinks,
   sessionStats,
   sessions,
   weekdayCounts,
@@ -123,8 +142,38 @@ export {
   topWithTies,
   type VideoMetric,
 } from './rank.ts';
+export {
+  type ChannelStory,
+  CRUSH_CURVE_DAYS,
+  type CrushEntry,
+  channelStory,
+  crushCurve,
+  crushWall,
+  type DiscoveryFigure,
+  type DiscoveryPaths,
+  discoveryFigure,
+  discoveryPaths,
+  discoveryViewings,
+  ERA_CODOMINANT,
+  ERA_MAX,
+  type Era,
+  type EraQuarter,
+  eras,
+  fidelity,
+  LIFESPAN_CLASSES,
+  type Lifespans,
+  type Loves,
+  lifespanOf,
+  lifespans,
+  loves,
+  PATH_KINDS,
+  PATH_MIN_VIDEOS,
+  type PathKind,
+  type StoryMonths,
+  storyMonths,
+} from './relationship.ts';
 export { computeWatched, periodBounds, selectViewings } from './select.ts';
-export { applySlices, type Slice, SliceSchema } from './slice.ts';
+export { applySlices, type Slice, type SliceContext, SliceSchema } from './slice.ts';
 export { type Run, type Streaks, streaks } from './streaks.ts';
 export { defaultGranularity, type Granularity, type TimelineBucket, timelineBuckets } from './timeline.ts';
 export { type Extremes, extremes, mostWatchedAgain } from './videos.ts';

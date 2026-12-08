@@ -23,6 +23,7 @@ import {
   VIDEO_THRESHOLDS,
   type YearTop,
 } from '../../core/query/index.ts';
+import { BadgeIcons } from '../badges.tsx';
 import { Chart } from '../charts/Chart.tsx';
 import { type RetentionPoint, retentionOption } from '../charts/channel-options.ts';
 import { categoryBarsOption } from '../charts/hour-options.ts';
@@ -55,13 +56,16 @@ function useChannel(): (row: ChannelRow) => DatasetChannel {
 
 const channelSlice = (channel: DatasetChannel): Slice => ({ kind: 'channel', channelId: channel.id });
 
-/** A channel as a button: its logo, its name and a note; a click details it. */
-function ChannelButton(props: { channel: DatasetChannel; note: string; slices: Slice[] }) {
+/** A channel as a button: its logo, its name, its badges and a note; a click details it. */
+export function ChannelButton(props: { channel: DatasetChannel; note: string; slices: Slice[] }) {
   const detail = useDetail();
+  const { prepared } = useData();
+  const index = prepared.channelIndexById.get(props.channel.id);
   return (
     <button type="button" class="channel-button" onClick={() => detail(props.slices)}>
       <Avatar channel={props.channel} />
       <span class="name">{props.channel.name ?? 'Chaîne sans nom'}</span>
+      {index === undefined ? null : <BadgeIcons channel={index} max={4} />}
       <span class="note num">{props.note}</span>
     </button>
   );

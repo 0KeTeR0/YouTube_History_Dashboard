@@ -1,10 +1,11 @@
 /**
  * Side bar (docs/05-CATALOGUE.md §1, D-41): the backup read, the pills of the active filters, every global
- * filter and watched-time setting, the advanced settings (thresholds of the retention, D-62), the theme. Every
- * change applies to every page at once.
+ * filter and watched-time setting, the advanced settings (thresholds of the retention, D-62, and of the badges,
+ * D-66 to D-69), the theme. Every change applies to every page at once.
  */
-import type { Filters, Period } from '../../core/settings.ts';
-import { formatInstant, formatStep } from '../format.ts';
+import type { BadgeSettings, Filters, Period } from '../../core/settings.ts';
+import { BADGE_INFO } from '../badges.tsx';
+import { formatInstant, formatStep, formatThreshold } from '../format.ts';
 import { useAppState, useData } from '../state/context.ts';
 import { DualStepSlider, Segmented, StepSlider } from './controls.tsx';
 import { activePills } from './pills.ts';
@@ -19,6 +20,26 @@ export const CAP_STEPS = [1800, 3600, 5400, 7200, 10_800, 14_400, 21_600, 43_200
 export const FINISHED_STEPS = [55, 60, 65, 70, 75, 80, 85, 90, 95, 100] as const;
 export const ABANDONED_STEPS = [10, 15, 20, 25, 30, 35, 40, 45, 50] as const;
 export const MIN_BARS_STEPS = [1, 2, 3, 5, 10, 15, 20, 30, 50] as const;
+/** Steps of the badge thresholds (D-66 to D-69): the defaults are among them. */
+export const BADGE_STEPS: Record<Exclude<keyof BadgeSettings, 'heartMetric'>, readonly number[]> = {
+  heartTop: [3, 5, 10, 15, 20, 30, 50],
+  crushVideos: [3, 5, 8, 10, 15, 20, 30],
+  crushShare: [20, 30, 40, 50, 60, 70, 80],
+  windowDays: [7, 14, 30, 60, 90],
+  lastingYears: [2, 3, 4, 5, 6],
+  loyalYears: [2, 3, 4, 5, 6, 7, 8],
+  marathonVideos: [5, 8, 10, 15, 20, 30],
+  comebackBefore: [1, 2, 3, 5, 10, 20],
+  comebackGapDays: [90, 180, 365, 548, 730],
+  comebackVideos: [2, 3, 5, 8, 10],
+  neglectedVideos: [5, 10, 20, 30, 50, 100],
+  neglectedDays: [90, 180, 365, 548, 730, 1095],
+  freshViewings: [5, 10, 20, 30, 50],
+  freshShare: [30, 40, 50, 60, 70, 80],
+  freshDays: [0, 1, 2, 3, 7, 14],
+  catchUpShare: [40, 50, 60, 70, 80, 90],
+  catchUpAgeDays: [90, 180, 365, 730, 1095],
+};
 
 const PERIOD_KINDS = [
   { value: 'all', label: 'Tout' },
@@ -54,7 +75,12 @@ function Source() {
 
 function Pills() {
   const state = useAppState();
-  const pills = activePills(state.watchTime.value, state.filters.value, state.retention.value);
+  const pills = activePills(
+    state.watchTime.value,
+    state.filters.value,
+    state.retention.value,
+    state.badgeSettings.value,
+  );
   return (
     <section>
       <h2 class="section">
@@ -75,7 +101,8 @@ function Pills() {
                 const { reset } = pill;
                 if ('filters' in reset) state.setFilters(reset.filters);
                 else if ('watchTime' in reset) state.setWatchTime(reset.watchTime);
-                else state.setRetention(reset.retention);
+                else if ('retention' in reset) state.setRetention(reset.retention);
+                else state.setBadges(reset.badges);
               }}
             >
               {pill.label} <span class="x">✕</span>
@@ -293,9 +320,87 @@ function Advanced() {
         value={retention.minBars}
         format={(value) => String(value)}
         onChange={(minBars) => state.setRetention({ minBars })}
-        hint="Complétion moyenne d'une chaîne, arrondie au pour cent ; en dessous de ce nombre de barres, elle ne compte pas"
+        hint="Complétion moyenne d'une chaîne, arrondie au pour cent ; en dessous de ce nombre de barres, elle ne compte pas. Ce sont aussi les badges 🎯 et 👋"
       />
+      <BadgeFields />
     </details>
+  );
+}
+
+const videos = (value: number) => `${value} vidéo${value > 1 ? 's' : ''}`;
+const percentText = (value: number) => `${value} %`;
+const daysText = (value: number) => (value < 31 ? `${value} j` : formatThreshold(value));
+const yearsText = (value: number) => `${value} ans`;
+
+/** Thresholds of the badges (D-66 to D-69), by badge; 🎯 and 👋 are those of the retention, above. */
+function BadgeFields() {
+  const state = useAppState();
+  const settings = state.badgeSettings.value;
+  const slider = (
+    key: Exclude<keyof BadgeSettings, 'heartMetric'>,
+    label: string,
+    format: (value: number) => string,
+    hint?: string,
+  ) => (
+    <StepSlider
+      key={key}
+      label={label}
+      steps={BADGE_STEPS[key]}
+      value={settings[key]}
+      format={format}
+      onChange={(value) => state.setBadges({ [key]: value })}
+      hint={hint}
+    />
+  );
+  const title = (id: keyof typeof BADGE_INFO) => `${BADGE_INFO[id].emoji} ${BADGE_INFO[id].name}`;
+  return (
+    <>
+      <h2 class="section">Badges des chaînes</h2>
+      <div class="hint">Jugés sur tout l'historique, quels que soient les filtres (D-66).</div>
+      <div class="field">
+        <div class="label">{title('heart')} : classées par</div>
+        <Segmented
+          label="De cœur : classées par"
+          options={[
+            { value: 'watched', label: 'Temps regardé' },
+            { value: 'videos', label: 'Vidéos' },
+          ]}
+          value={settings.heartMetric}
+          onChange={(heartMetric) => state.setBadges({ heartMetric })}
+        />
+      </div>
+      {slider('heartTop', `${title('heart')} : les premières`, String, 'Et la première de chaque année')}
+      {slider(
+        'windowDays',
+        'Départ et retour : fenêtre',
+        daysText,
+        'Jours comptés à partir de la découverte (⚡) ou du retour (🔁)',
+      )}
+      {slider(
+        'crushVideos',
+        `${title('crush')} : au moins`,
+        videos,
+        'Dans la fenêtre du départ ; aussi le départ de ⚡❤️',
+      )}
+      {slider('crushShare', `${title('crush')} : part du total`, percentText)}
+      {slider('lastingYears', `${title('lasting')} : vue sur`, yearsText)}
+      {slider('loyalYears', `${title('loyal')} : vue sur`, yearsText)}
+      {slider('marathonVideos', `${title('marathon')} : le même jour`, videos)}
+      {slider('comebackBefore', `${title('comeback')} : vues avant`, videos)}
+      {slider('comebackGapDays', `${title('comeback')} : pause d'au moins`, daysText)}
+      {slider('comebackVideos', `${title('comeback')} : au retour`, videos)}
+      {slider('neglectedVideos', `${title('neglected')} : au moins`, videos)}
+      {slider('neglectedDays', `${title('neglected')} : rien depuis`, daysText, 'Au jour de la sauvegarde')}
+      {slider('freshViewings', `${title('fresh')} : au moins`, (value) => `${value} visionnages`)}
+      {slider('freshShare', `${title('fresh')} : part`, percentText)}
+      {slider('freshDays', `${title('fresh')} : après la publication`, (value) => `${value} j ou moins`)}
+      {slider('catchUpShare', `${title('catchUp')} : part`, percentText, 'Des vidéos du départ d’un ⚡')}
+      {slider(
+        'catchUpAgeDays',
+        `${title('catchUp')} : âge au visionnage`,
+        (value) => `plus de ${daysText(value)}`,
+      )}
+    </>
   );
 }
 

@@ -85,24 +85,27 @@ Le « petit cœur » de ma note d'origine, élargi. Toutes ces analyses n'utilis
 
 ### 6.1 Badges
 
-Affichés à côté du logo, partout où une chaîne apparaît (listes, nuage, fiches), avec une infobulle qui dit
-pourquoi (« 14 vidéos dans le mois qui a suivi la découverte »). Ils ont été testés le 07/12/2026 sur ma
-sauvegarde par un script local hors de git (`analyses/channels.mjs`) : chaque badge concerne de quelques
-chaînes à une centaine. Les seuils proposés sont réglables dans une section avancée des réglages.
+Affichés à côté du logo, partout où une chaîne apparaît (listes, nuage, boutons de chaîne, fiches), avec une
+infobulle qui dit pourquoi (« 14 vidéos dans les 30 jours après la découverte »). Testés le 07/12/2026 sur ma
+sauvegarde par un script local hors de git (`analyses/channels.mjs`), puis fixés par P5 après mesure (01 §4,
+D-66 à D-68, D-71) : chaque badge concerne de quelques chaînes à une centaine. Un badge juge **toute la
+relation** (tous les visionnages, quels que soient les filtres ; 💔 au jour de la sauvegarde) ; les seuils sont
+réglables dans « Réglages avancés » (01 §6.3). Le **départ** d'une chaîne : ses vidéos distinctes des 30 jours
+à partir de sa découverte, ce jour compris.
 
-| Badge | Définition proposée |
+| Badge | Définition (P5) |
 |---|---|
-| ❤ **De cœur** | Les 10 premières selon la mesure choisie (visionnages ou temps regardé), et la n° 1 de chaque année |
-| ⚡ **Coup de foudre** | ≥ 10 vidéos dans les 30 jours après la découverte, et ≥ 40 % de tout ce que j'en ai vu |
-| ⚡❤ **Coup de foudre durable** | Coup de foudre, puis vue sur ≥ 3 années |
-| 🏛 **Fidèle** | Vue sur ≥ 5 années civiles différentes |
-| 🔥 **Marathon** | ≥ 10 vidéos de la chaîne le même jour |
-| 🔁 **Retour de flamme** | ≥ 1 an sans rien, puis ≥ 5 vidéos dans les 30 jours ⚠ beaucoup de retours la même année au test : à vérifier |
-| 💔 **Délaissée** | ≥ 30 vidéos vues, aucune depuis ≥ 1 an |
-| 📅 **Dès la sortie** | ≥ 10 visionnages, dont ≥ 50 % à 2 jours ou moins de la publication |
-| 🗄 **Rattrapage** | Coup de foudre sur des vidéos qui avaient déjà plus d'un an (≥ 60 %) |
-| 🎯 **Je finis tout** | Complétion moyenne ≥ 90 % (au moins 10 barres) |
-| 👋 **Zappée** | Complétion moyenne ≤ 35 % (au moins 10 barres) |
+| ❤️ **De cœur** | Les 10 premières de tout l'historique selon la mesure choisie (temps regardé par défaut, ou vidéos ; règle des égalités, D-63), et la n° 1 de chaque année |
+| ⚡ **Coup de foudre** | Un départ d'au moins 10 vidéos, qui fait au moins 40 % de toutes ses vidéos vues |
+| ⚡❤️ **Coup de foudre durable** | Un départ d'au moins 10 vidéos, puis vue sur au moins 3 années civiles (sans la part de 40 % : indépendant de ⚡) |
+| 🏛️ **Fidèle** | Vue sur au moins 5 années civiles différentes |
+| 🔥 **Marathon** | Au moins 10 vidéos de la chaîne le même jour |
+| 🔁 **Retour de flamme** | Au moins 5 vidéos vues, puis au moins 1 an sans rien, puis au moins 5 vidéos dans les 30 jours du retour (D-68) |
+| 💔 **Délaissée** | Au moins 30 vidéos vues, aucune depuis au moins 1 an au jour de la sauvegarde |
+| 📅 **Dès la sortie** | Au moins 10 visionnages de date de publication connue, dont au moins 50 % à 2 jours ou moins de la publication |
+| 🗄️ **Rattrapage** | Un coup de foudre dont au moins 60 % des vidéos du départ (de date connue) avaient plus d'un an |
+| 🎯 **Je finis tout** | Chaîne « finie » de la rétention : complétion arrondie ≥ 90 %, au moins 10 barres (seuils de la rétention, D-67) |
+| 👋 **Zappée** | Chaîne « abandonnée » de la rétention : complétion arrondie ≤ 35 %, au moins 10 barres (D-67) |
 
 Exemples de lecture : un coup de foudre sur de vieilles vidéos porte ⚡ et 🗄 ; une chaîne découverte d'un coup
 puis suivie des années porte ⚡❤ ; une chaîne très regardée puis plus du tout porte 💔 ; une chaîne dont j'ai
@@ -125,8 +128,9 @@ enchaîné des dizaines de vidéos un même jour porte 🔥.
   chaîne (aires empilées). Montre si je regarde surtout des chaînes connues depuis longtemps ou des nouvelles. *P* · S
 - [x] **Durée de vie de mes relations** : combien de temps je reste avec une chaîne (première → dernière vue),
   médiane et répartition. *P* · S
-- [x] **Chemins de découverte** : la chaîne que je regardais juste avant d'en découvrir une nouvelle, dans la
-  même séance. *P* · S ⚠ heure exacte nécessaire, hypothèse à vérifier sur les données
+- [x] **Chemins de découverte** (figure « Comment je découvre », P5) : la chaîne que je regardais juste avant d'en
+  découvrir une nouvelle, dans la même séance ; une découverte peut aussi être seule dans sa séance, l'ouvrir,
+  suivre une chaîne déjà connue ou une autre découverte (en cascade) ; couverture de l'heure affichée (D-69). *P* · S
 
 ## 7. Les vidéos
 

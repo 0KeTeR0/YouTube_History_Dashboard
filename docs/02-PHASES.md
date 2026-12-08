@@ -13,7 +13,7 @@
 | P2 | Accueil (§3) et le temps, partie calendrier (§4) | Fait (08/12/2026) |
 | P3 | Heures et séances (§4), avec la couverture de l'heure | Fait (08/12/2026) |
 | P4 | Les chaînes (§5) et les vidéos (§7), partie sauvegarde | Fait (08/12/2026) |
-| P5 | Ma relation avec les chaînes (§6) : badges, histoires, vues d'ensemble | À faire |
+| P5 | Ma relation avec les chaînes (§6) : badges, histoires, vues d'ensemble | Fait (08/12/2026) |
 | P6 | Rétrospective annuelle (§8) | À faire |
 | P7 | Data API : client, cache, quota ; thèmes et langues (§9) et éléments API de §2, §5, §7 | À faire |
 | P8 | Import Takeout facultatif : l'heure des visionnages « jour » (D-13) | À faire |
@@ -192,10 +192,39 @@ Fait : décisions D-61 à D-65 ; section `retention` des réglages (01 §6.3) ; 
   données (catalogue ⚠) ; l'hypothèse des chemins de découverte ; l'histoire d'une chaîne face aux filtres.
 - Aucune figure n'ignore la période (D-50) sans le dire : comportement des figures et des badges écrit ici.
 
-Terminé quand : ☐ propositions validées par moi et consignées (01 §3, §4) ☐ nombre de chaînes par badge égal à
-un recalcul indépendant sur ma sauvegarde (par exemple le script local `analyses/channels.mjs`, adapté dans
-`private/`) ☐ figures listées ☐ 200 ms tenues là où les badges apparaissent (mesuré) ☐ vérifié en réel ☐ verts
-☐ documentation.
+Propositions validées (01 §3, §4) : les **badges** jugent toute la relation, quels que soient les filtres, 💔 au
+jour de la sauvegarde ; les filtres ne choisissent que les chaînes montrées (D-66) ; 🎯 et 👋 sont les classes
+de la rétention (D-67) ; 🔁 exige au moins 5 vidéos avant la pause (D-68) ; « Comment je découvre » place la
+découverte dans les séances de la sélection, cascade comprise (D-69) ; l'**histoire** d'une chaîne raconte toute
+la relation, mois hors période grisés, le reste de la fiche suivant les filtres (D-70) ; définitions précisées de
+⚡❤️, 🗄️, 📅, ❤️, des ères, de fidélité ou passade et de la durée de vie (D-71). Décision de réalisation, prise
+pour tenir les 200 ms : nuage de fidélité en mode « large » d'ECharts, tailles par classes (D-72).
+
+Figures et comportement de chacune face au filtre de période (D-50). Deux familles : les figures de **toute la
+relation** jugent chaque chaîne sur tous ses visionnages, la sélection (période et autres filtres) ne choisissant
+que les chaînes montrées, et chaque carte le dit ; les figures **de la sélection** suivent tous les filtres. Un
+clic ouvre la liste « détailler » (tous les visionnages retenus de ce qu'il désigne) :
+
+| Figure | Face à la période | Clic |
+|---|---|---|
+| Badges (partout où une chaîne apparaît) | Toute la relation, jugée au jour de la sauvegarde ; identiques sous tous les filtres | — (infobulle : pourquoi) |
+| Les badges (carte) | Chaînes de la sélection qui ont chaque badge, « sur n au total » quand il en manque | Une tuile : tranche `badge` |
+| Le mur des coups de foudre | Les ⚡ de la sélection découverts dans les jours de la période, par année de découverte ; courbe des 60 premiers jours sur toute la relation | Une chaîne sur ses 60 premiers jours |
+| Fidélité ou passade | Chaînes de la sélection d'au moins 2 vidéos ; années et visionnages de toute la relation, taille selon son temps regardé | La chaîne |
+| Les ères | Trimestres de la période (coupés aux bornes), sur la sélection ; temps regardé ou vidéos | La chaîne sur le trimestre |
+| Anciennes et nouvelles amours | Années de la période, par année de découverte des chaînes (tout l'historique, D-61) ; temps regardé ou vidéos | Une année × une année de découverte : tranches `year` + `discovered` |
+| Durée de vie des relations | Chaînes de la sélection, durée de toute leur relation ; relations en cours au jour de la sauvegarde | Une classe : tranche `lifespan` |
+| Comment je découvre | Chaînes de la sélection découvertes dans les jours de la période, placées dans les séances de la sélection ; couverture de l'heure (avertissement sous 90 %) | Une barre : tranches `path` + `discovered` (l'année dans la période) ; une chaîne : la chaîne |
+| Histoire d'une chaîne (fiche) | Toute la relation, de la découverte à la sauvegarde, mois hors période grisés ; le reste de la fiche suit les filtres | Un mois : la chaîne sur ce mois |
+
+Terminé quand : ☑ propositions validées par moi et consignées (01 §3, §4) ☑ nombre de chaînes par badge égal à
+un recalcul indépendant sur ma sauvegarde (copie adaptée de `analyses/channels.mjs` dans `private/` : écart nul
+pour les 11 badges, chaîne par chaîne) ☑ figures listées ☑ 200 ms tenues là où les badges apparaissent (mesuré :
+quatre passes, médianes autour de la moitié de la cible, un échantillon isolé au-delà sur 84 pour « Ma relation »
+et pour « Les vidéos ») ☑ vérifié en réel ☑ verts ☑ documentation.
+
+Fait : décisions D-66 à D-72 ; section `badges` des réglages (01 §6.3) ; tranches `badge`, `lifespan`, `path` ;
+mesures dans `private/` ; journal du 08/12/2026.
 
 ## P6 — Rétrospective annuelle
 

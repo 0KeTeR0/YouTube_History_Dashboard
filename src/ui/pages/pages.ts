@@ -40,8 +40,9 @@ export const PAGE_INFO: readonly PageInfo[] = [
     id: 'relationship',
     tab: 'Ma relation',
     title: 'Ma relation avec les chaînes',
-    description: 'Badges, histoires, fidélité, ères, durée de vie, chemins de découverte.',
-    phase: 'P5',
+    description:
+      'Les badges des chaînes, le mur des coups de foudre, fidélité ou passade, les ères, anciennes et nouvelles amours, la durée de vie des relations, comment je découvre. L’histoire de chaque chaîne est en tête de sa fiche.',
+    phase: null,
   },
   {
     id: 'videos',

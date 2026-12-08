@@ -6,8 +6,10 @@
 import { z } from 'zod';
 import { ChannelIdSchema, VideoIdSchema } from '../backup/model.ts';
 import { dayNumOf } from '../time.ts';
+import { BADGE_IDS, type ChannelBadges, hasBadge } from './badges.ts';
 import { type ClassRange, inClosed, inOpenClosed } from './classes.ts';
 import type { PreparedDataset } from './prepare.ts';
+import { type DiscoveryPaths, lifespanOf, PATH_KINDS } from './relationship.ts';
 
 const DayStringSchema = z.iso.date();
 const InstantSchema = z.iso.datetime({ offset: true });
@@ -60,11 +62,27 @@ export const SliceSchema = z.discriminatedUnion('kind', [
   z
     .object({ kind: z.literal('discovered'), from: DayStringSchema, to: DayStringSchema })
     .refine((range) => range.from <= range.to, { message: 'from after to', path: ['to'] }),
+  /** The channels that have this badge (D-66, whole history): every viewing of these channels. */
+  z.object({ kind: z.literal('badge'), badge: z.enum(BADGE_IDS) }),
+  /**
+   * The channels whose relationship lasted `min` to `max` days, bounds included (from the discovery to the last
+   * viewing of the whole history, D-66, D-71): every viewing of these channels.
+   */
+  rangeSchema('lifespan', z.number().int().nonnegative(), true),
+  /** The channels discovered this way in the sessions of the selection (D-69): every viewing of these channels. */
+  z.object({ kind: z.literal('path'), how: z.enum(PATH_KINDS) }),
 ]);
 export type Slice = z.infer<typeof SliceSchema>;
 
+/**
+ * What some slices need beyond the dataset: the badges of the channels (`badge`, `lifespan`), the discovery
+ * paths of the selection (`path`). Without it, those slices match no viewing.
+ */
+export type SliceContext = { badges?: ChannelBadges | null; paths?: DiscoveryPaths | null };
+
 /** A test on one viewing index, built once per slice (ids and days resolved outside the loop). */
-function matcher(prepared: PreparedDataset, slice: Slice): (index: number) => boolean {
+function matcher(prepared: PreparedDataset, slice: Slice, context: SliceContext): (index: number) => boolean {
+  const channelOf = (index: number) => prepared.videoChannel[prepared.video[index] as number] as number;
   switch (slice.kind) {
     case 'day': {
       const day = dayNumOf(slice.day);
@@ -142,17 +160,47 @@ function matcher(prepared: PreparedDataset, slice: Slice): (index: number) => bo
         return day >= from && day <= to;
       };
     }
+    case 'badge': {
+      const badges = context.badges ?? null;
+      if (badges === null) return () => false;
+      return (index) => {
+        const channel = channelOf(index);
+        return channel >= 0 && hasBadge(badges, channel, slice.badge);
+      };
+    }
+    case 'lifespan': {
+      const badges = context.badges ?? null;
+      if (badges === null) return () => false;
+      const range: ClassRange = slice;
+      return (index) => {
+        const facts = badges.facts[channelOf(index)];
+        return facts != null && inClosed(range, lifespanOf(facts));
+      };
+    }
+    case 'path': {
+      const paths = context.paths ?? null;
+      if (paths === null) return () => false;
+      const code = PATH_KINDS.indexOf(slice.how);
+      return (index) => {
+        const channel = channelOf(index);
+        return channel >= 0 && paths.kind[channel] === code;
+      };
+    }
   }
 }
 
-/** The viewings of `indices` (a selection) that match every slice, in the same order. */
+/**
+ * The viewings of `indices` (a selection) that match every slice, in the same order; `context` gives what the
+ * slices of P5 need (badges, discovery paths).
+ */
 export function applySlices(
   prepared: PreparedDataset,
   indices: Uint32Array,
   slices: readonly Slice[],
+  context: SliceContext = {},
 ): Uint32Array {
   if (slices.length === 0) return indices;
-  const tests = slices.map((slice) => matcher(prepared, slice));
+  const tests = slices.map((slice) => matcher(prepared, slice, context));
   const kept = new Uint32Array(indices.length);
   let count = 0;
   for (const index of indices) {

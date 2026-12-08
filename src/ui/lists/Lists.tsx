@@ -1,17 +1,20 @@
 /**
  * Lists of the videos and of the channels of a set of viewings (docs/05-CATALOGUE.md §2): sort by any column,
  * filter "exactly / at least / at most n" (videos: viewings; channels: videos watched, D-45), search by name,
- * links to YouTube; a click opens the card. Used by the pages "Les vidéos" and "Les chaînes", the drill-down
- * panel and the cards.
+ * links to YouTube; a click opens the card. The channels show their badges and filter on one (D-66). Used by the
+ * pages "Les vidéos" and "Les chaînes", the drill-down panel and the cards.
  */
 import { useCallback, useMemo, useState } from 'preact/hooks';
 import {
+  type BadgeId,
   type ChannelRow,
   channelRows,
   completion,
+  hasBadge,
   type VideoRow,
   videoRows,
 } from '../../core/query/index.ts';
+import { BadgeIcons, badgeOptions } from '../badges.tsx';
 import { formatClock, formatDay, formatDayNum, formatNumber, formatWatched } from '../format.ts';
 import { useAppState, useData } from '../state/context.ts';
 import { Avatar, BarMeter, channelUrl, Thumb, videoUrl, YouTubeLink } from './media.tsx';
@@ -54,7 +57,10 @@ function Toolbar(props: {
   shown: number;
   total: number;
   noun: [string, string];
+  /** The filter "chaînes ayant tel badge" (channels only). */
+  badge?: { value: BadgeId | null; onChange: (badge: BadgeId | null) => void };
 }) {
+  const badges = useAppState().badges.value;
   return (
     <div class="list-tools">
       <input
@@ -87,6 +93,23 @@ function Toolbar(props: {
           if (Number.isInteger(value) && value >= 0) props.onN(value);
         }}
       />
+      {props.badge === undefined ? null : (
+        <select
+          aria-label="Chaînes ayant tel badge"
+          value={props.badge.value ?? ''}
+          onChange={(event) => {
+            const value = event.currentTarget.value;
+            props.badge?.onChange(value === '' ? null : (value as BadgeId));
+          }}
+        >
+          <option value="">Tous les badges</option>
+          {badgeOptions(badges).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      )}
       <span class="count num">
         {props.shown === props.total
           ? `${formatNumber(props.total)} ${props.total > 1 ? props.noun[1] : props.noun[0]}`
@@ -179,7 +202,15 @@ export function VideoList(props: ListProps & { rows?: VideoRow[] }) {
           const index = video(row).channel;
           return index === null ? null : search.channelNames[index] || null;
         },
-        render: (row) => <span class="muted">{channel(row)?.name ?? '—'}</span>,
+        render: (row) => {
+          const index = video(row).channel;
+          return (
+            <span class="muted cell-line">
+              {channel(row)?.name ?? '—'}
+              {index === null ? null : <BadgeIcons channel={index} max={3} />}
+            </span>
+          );
+        },
       },
       {
         id: 'viewings',
@@ -298,6 +329,13 @@ export function ChannelList(props: ListProps & { rows?: ChannelRow[] }) {
   const setOp = (next: CountOp) => setFilter({ op: next, n });
   const setN = (next: number) => setFilter({ op, n: next });
   const [sort, setSort] = useState<Sort>({ column: 'videos', dir: 'desc' });
+  const [badge, setBadge] = useState<BadgeId | null>(null);
+  const badges = state.badges.value;
+  const badgeRows = useMemo(
+    () =>
+      badge === null || badges === null ? rows : rows.filter((row) => hasBadge(badges, row.channel, badge)),
+    [rows, badge, badges],
+  );
 
   const columns = useMemo(() => {
     const channel = (row: ChannelRow) => dataset.channels[row.channel] as (typeof dataset.channels)[number];
@@ -316,7 +354,8 @@ export function ChannelList(props: ListProps & { rows?: ChannelRow[] }) {
                 <button type="button" class="title" title={item.name ?? undefined}>
                   {item.name ?? 'Chaîne sans nom'}
                 </button>
-                <div class="muted">
+                <div class="muted cell-line">
+                  <BadgeIcons channel={row.channel} />
                   <YouTubeLink href={channelUrl(item.id)} />
                 </div>
               </div>
@@ -391,7 +430,7 @@ export function ChannelList(props: ListProps & { rows?: ChannelRow[] }) {
   }, [dataset, search, props.compact]);
 
   const name = useCallback((row: ChannelRow) => search.channelNames[row.channel] ?? '', [search]);
-  const visible = useVisibleRows(rows, name, channelCount, columns, query, op, n, sort);
+  const visible = useVisibleRows(badgeRows, name, channelCount, columns, query, op, n, sort);
   const open = (row: ChannelRow) => {
     const entry = {
       kind: 'channel',
@@ -415,6 +454,7 @@ export function ChannelList(props: ListProps & { rows?: ChannelRow[] }) {
         shown={visible.length}
         total={rows.length}
         noun={['chaîne', 'chaînes']}
+        badge={{ value: badge, onChange: setBadge }}
       />
       <VirtualTable
         label="Chaînes"

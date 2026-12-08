@@ -1,9 +1,11 @@
 /**
  * Pills of the side bar (docs/05-CATALOGUE.md §1, D-43): one per active filter, one per watched-time setting
  * away from its default (it changes the figures too), and one for retention thresholds away from their defaults
- * (D-62). A click on a pill takes that one back to its default.
+ * (D-62), one for badge thresholds away from theirs (D-66). A click on a pill takes that one back to its default.
  */
 import {
+  type BadgeSettings,
+  DEFAULT_BADGES,
   DEFAULT_FILTERS,
   DEFAULT_RETENTION,
   DEFAULT_WATCH_TIME,
@@ -20,7 +22,8 @@ export type Pill = {
   reset:
     | { filters: Partial<Filters> }
     | { watchTime: Partial<WatchTimeSettings> }
-    | { retention: RetentionSettings };
+    | { retention: RetentionSettings }
+    | { badges: BadgeSettings };
 };
 
 function periodLabel(period: Filters['period']): string | null {
@@ -48,6 +51,7 @@ export function activePills(
   watchTime: WatchTimeSettings,
   filters: Filters,
   retention: RetentionSettings = DEFAULT_RETENTION,
+  badges: BadgeSettings = DEFAULT_BADGES,
 ): Pill[] {
   const pills: Pill[] = [];
   const period = periodLabel(filters.period);
@@ -106,6 +110,16 @@ export function activePills(
       id: 'retention',
       label: `Rétention ≥ ${retention.finishedMin} % / ≤ ${retention.abandonedMax} %, ${retention.minBars} barres`,
       reset: { retention: DEFAULT_RETENTION },
+    });
+  }
+  const changed = (Object.keys(DEFAULT_BADGES) as (keyof BadgeSettings)[]).filter(
+    (key) => badges[key] !== DEFAULT_BADGES[key],
+  ).length;
+  if (changed > 0) {
+    pills.push({
+      id: 'badges',
+      label: `Badges : ${changed} seuil${changed > 1 ? 's' : ''} modifié${changed > 1 ? 's' : ''}`,
+      reset: { badges: DEFAULT_BADGES },
     });
   }
   return pills;

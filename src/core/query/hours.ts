@@ -237,6 +237,41 @@ export function sessions(
   return result;
 }
 
+/**
+ * The place of each viewing in the sessions of a set (D-57), for the discovery paths (P5): per viewing index,
+ * its session (−1: no hour, or not in the set) and the viewing just before it in its session (−1: the first);
+ * per session, its number of viewings. Same sessions as sessions().
+ */
+export type SessionLinks = { session: Int32Array; previous: Int32Array; sizes: number[] };
+
+export function sessionLinks(
+  prepared: PreparedDataset,
+  indices: Uint32Array,
+  watched: Float64Array,
+  gapMs = SESSION_GAP_MS,
+): SessionLinks {
+  const session = new Int32Array(prepared.viewingCount).fill(-1);
+  const previous = new Int32Array(prepared.viewingCount).fill(-1);
+  const sizes: number[] = [];
+  let end = Number.NEGATIVE_INFINITY;
+  let last = -1;
+  for (const index of byFirstOpening(prepared, indices)) {
+    const start = prepared.atMs[index] as number;
+    const finish = start + (watched[index] as number) * 1000;
+    if (last >= 0 && start - end < gapMs) {
+      previous[index] = last;
+      sizes[sizes.length - 1] = (sizes[sizes.length - 1] as number) + 1;
+      if (finish > end) end = finish;
+    } else {
+      sizes.push(1);
+      end = finish;
+    }
+    session[index] = sizes.length - 1;
+    last = index;
+  }
+  return { session, previous, sizes };
+}
+
 /** Quantile `q` of sorted values, linearly interpolated. */
 function quantile(sorted: Float64Array, q: number): number {
   const position = q * (sorted.length - 1);

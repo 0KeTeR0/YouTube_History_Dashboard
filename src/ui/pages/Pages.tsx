@@ -1,9 +1,13 @@
-/** The pages of the shell: the overview, time, the channels and the videos, and the pages still to come. */
+/**
+ * The pages of the shell: the overview, time, the channels, the relationship with them and the videos, and the
+ * pages still to come.
+ */
 import { useAppState } from '../state/context.ts';
 import type { PageId } from '../state/route.ts';
 import { ChannelsPage } from './Channels.tsx';
 import { Overview } from './Overview.tsx';
 import { pageInfo } from './pages.ts';
+import { RelationshipPage } from './Relationship.tsx';
 import { TimePage } from './Time.tsx';
 import { VideosPage } from './Videos.tsx';
 
@@ -40,6 +44,8 @@ export function PageView() {
       return <TimePage />;
     case 'channels':
       return <ChannelsPage />;
+    case 'relationship':
+      return <RelationshipPage />;
     case 'videos':
       return <VideosPage />;
     default:

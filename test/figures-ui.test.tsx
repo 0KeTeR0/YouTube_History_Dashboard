@@ -77,8 +77,9 @@ describe('overview (catalogue §3)', () => {
     render(<App state={state} />);
     const logos = () => screen.getAllByRole('button', { name: /^\d\. Chaîne/ });
     expect(logos().map((logo) => logo.getAttribute('aria-label'))).toEqual([
-      '1. Chaîne 1 : 30 min · 2 vidéos · 3 visionnages',
-      '2. Chaîne 2 : 30 min · 2 vidéos · 2 visionnages',
+      // Both are among the first channels: the badge ❤ (D-66).
+      '1. Chaîne 1 : 30 min · 2 vidéos · 3 visionnages · badges : De cœur',
+      '2. Chaîne 2 : 30 min · 2 vidéos · 2 visionnages · badges : De cœur',
     ]);
     fireEvent.click(logos()[0] as HTMLElement);
     expect(detail(state)).toEqual([{ kind: 'channel', channelId: channelId(1) }]);
@@ -94,7 +95,9 @@ describe('overview (catalogue §3)', () => {
   it('switches to a ranking, whose bars detail their channel', async () => {
     const state = loadedState();
     render(<App state={state} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Vidéos' }));
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Taille selon' })).getByRole('button', { name: 'Vidéos' }),
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Histogramme' }));
     const ranking = await waitFor(() => chart(/^Classement/));
     expect(series(ranking)).toEqual([2, 2]);

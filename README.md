@@ -48,7 +48,7 @@ Dans le tableau de bord :
 
 - la **barre latérale** porte tous les réglages et filtres (période, temps regardé minimal, durée des vidéos,
   vidéos disparues, méthode du temps regardé, visionnage sans barre, plafond), des **réglages avancés** repliés
-  (seuils de la rétention des chaînes) et le thème ; chaque filtre ou réglage actif y a sa pastille (un clic la
+  (seuils de la rétention et des badges des chaînes) et le thème ; chaque filtre ou réglage actif y a sa pastille (un clic la
   retire). Ils s'appliquent à toutes les pages et sont gardés d'une visite à l'autre ;
 - **clic** sur une barre d'une figure ou une ligne d'un tableau : la liste des vidéos et des chaînes
   correspondantes s'ouvre à droite ; un clic sur une vidéo ou une chaîne ouvre sa fiche ;
@@ -64,7 +64,13 @@ Dans le tableau de bord :
   et la concentration ; **Les vidéos**, les plus revues, les extrêmes (la plus longue sous le plafond), la durée
   et l'âge des vidéos regardées et la complétion des visionnages. À égalité, chaque figure dit ce qui départage.
   Les deux pages finissent par la liste complète, triable par chaque colonne, avec recherche et filtre
-  « exactement / au moins / au plus n » ; la recherche du haut cherche une vidéo ou une chaîne par son nom ;
+  « exactement / au moins / au plus n » (et, pour les chaînes, « ayant tel badge ») ; la recherche du haut
+  cherche une vidéo ou une chaîne par son nom ;
+- **Ma relation** montre les badges des chaînes (❤️ de cœur, ⚡ coup de foudre, 🏛️ fidèle, 💔 délaissée… :
+  onze en tout, jugés sur tout l'historique quels que soient les filtres, seuils réglables ; une infobulle dit
+  pourquoi), le mur des coups de foudre, fidélité ou passade, les ères, les anciennes et nouvelles amours, la
+  durée de vie des relations et comment je découvre les chaînes. Les badges apparaissent aussi partout où une
+  chaîne apparaît, et la fiche d'une chaîne commence par son histoire ;
 - l'adresse de la page (fragment après `#`) garde la page et le panneau ouverts : Précédent et F5 les
   retrouvent.
 

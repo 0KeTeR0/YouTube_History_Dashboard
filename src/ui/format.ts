@@ -118,15 +118,25 @@ export function formatInstant(instant: string): string {
   return `${parts.day}/${parts.month}/${parts.year} à ${parts.hour}:${parts.minute}`;
 }
 
-/** A span of days: "12 jours", "5 mois", "1 an", "8 ans et 9 mois" (months of 365,25 / 12 days). */
+/**
+ * A span of days: "12 jours", "5 mois", "1 an", "8 ans et 9 mois" (months of 365,25 / 12 days, counted with half
+ * a day of slack: 365 days make a year, not 11 months).
+ */
 export function formatSpan(days: number): string {
   if (days < 31) return `${formatNumber(days)} jour${days > 1 ? 's' : ''}`;
-  const months = Math.floor(days / (365.25 / 12));
+  const months = Math.floor((days + 0.5) / (365.25 / 12));
   if (months < 12) return `${months} mois`;
   const years = Math.floor(months / 12);
   const rest = months % 12;
   const yearText = `${years} an${years > 1 ? 's' : ''}`;
   return rest === 0 ? yearText : `${yearText} et ${rest} mois`;
+}
+
+/** A threshold in days (settings): "7 jours", "6 mois", "18 mois", "1 an", "3 ans". */
+export function formatThreshold(days: number): string {
+  if (days >= 365 && days % 365 === 0) return `${days / 365} an${days > 365 ? 's' : ''}`;
+  if (days >= 28) return `${Math.round(days / (365.25 / 12))} mois`;
+  return `${formatNumber(days)} jour${days > 1 ? 's' : ''}`;
 }
 
 /** "1 vidéo", "2 vidéos". */

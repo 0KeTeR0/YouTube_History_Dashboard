@@ -33,6 +33,13 @@ describe('slices in the URL', () => {
     { kind: 'bar', min: 90, max: 100 },
     { kind: 'bar', min: 12.5, max: 37.5 },
     { kind: 'discovered', from: '2021-01-01', to: '2021-12-31' },
+    { kind: 'badge', badge: 'crush' },
+    { kind: 'badge', badge: 'catchUp' },
+    { kind: 'lifespan', min: 0, max: 0 },
+    { kind: 'lifespan', min: 30, max: 89 },
+    { kind: 'lifespan', min: 1826, max: null },
+    { kind: 'path', how: 'cascade' },
+    { kind: 'path', how: 'noHour' },
   ];
 
   it.each(slices)('round-trips %o', (slice) => {
@@ -54,6 +61,12 @@ describe('slices in the URL', () => {
     expect(encodeSlice({ kind: 'discovered', from: '2021-01-01', to: '2021-12-31' })).toBe(
       'discovered:2021-01-01..2021-12-31',
     );
+  });
+
+  it('writes badges and discovery paths by their id, lifespans as a range of days (P5)', () => {
+    expect(encodeSlice({ kind: 'badge', badge: 'heart' })).toBe('badge:heart');
+    expect(encodeSlice({ kind: 'lifespan', min: 1826, max: null })).toBe('lifespan:1826..');
+    expect(encodeSlice({ kind: 'path', how: 'known' })).toBe('path:known');
   });
 
   it('writes hours and days of the week as numbers, sessions as two instants', () => {
@@ -98,6 +111,14 @@ describe('slices in the URL', () => {
     'bar:abc..10',
     'discovered:2021-12-31..2021-01-01',
     'discovered:2021',
+    'badge:',
+    'badge:Coup de foudre',
+    'lifespan:..',
+    'lifespan:-1..3',
+    'lifespan:7..3',
+    'lifespan:1.5..3',
+    'path:',
+    'path:somewhere',
     'nocolon',
   ])('refuses %s', (text) => {
     expect(decodeSlice(text)).toBeNull();
