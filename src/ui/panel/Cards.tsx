@@ -1,25 +1,17 @@
 /**
  * Cards of a channel and of a video, backup part (docs/05-CATALOGUE.md §2; "part du catalogue" and "vues
- * globales" arrive with the Data API in P7). Like every figure, they follow the global filters (D-44).
+ * globales" arrive with the Data API in P7). Like every figure, they follow the global filters (D-44), except
+ * the story of a channel at the head of its card, which tells its whole relationship (D-70).
  * Completion and progression: the bars of the viewings (D-42).
  */
 import { useMemo } from 'preact/hooks';
-import {
-  applySlices,
-  channelRows,
-  completion,
-  monthlySeries,
-  type Slice,
-  videoRows,
-} from '../../core/query/index.ts';
-import { Chart } from '../charts/Chart.tsx';
-import { barOption } from '../charts/options.ts';
+import { applySlices, channelRows, completion, type Slice, videoRows } from '../../core/query/index.ts';
+import { BadgeIcons } from '../badges.tsx';
 import { activePills } from '../components/pills.ts';
 import {
   formatClock,
   formatDay,
   formatDayNum,
-  formatMonth,
   formatNumber,
   formatPercent,
   formatWatched,
@@ -28,6 +20,7 @@ import {
 import { VideoList } from '../lists/Lists.tsx';
 import { Avatar, BarMeter, channelUrl, Thumb, videoUrl, YouTubeLink } from '../lists/media.tsx';
 import { useAppState, useData } from '../state/context.ts';
+import { StoryBlock } from './Story.tsx';
 
 function FiltersNote() {
   const state = useAppState();
@@ -49,21 +42,6 @@ export function ChannelCard(props: { channelId: string }) {
   const slices = useMemo<Slice[]>(() => [{ kind: 'channel', channelId: props.channelId }], [props.channelId]);
   const subset = useMemo(() => applySlices(prepared, selection, slices), [prepared, selection, slices]);
   const row = useMemo(() => channelRows(prepared, subset, watched)[0] ?? null, [prepared, subset, watched]);
-  const monthly = useMemo(() => monthlySeries(prepared, subset, watched), [prepared, subset, watched]);
-  const option = useMemo(
-    () =>
-      barOption({
-        categories: monthly.months.map(({ year, month }) => `${String(month).padStart(2, '0')}/${year}`),
-        values: monthly.viewings,
-        axisLabel: (value) => formatNumber(value),
-        tooltip: (position) => {
-          const month = monthly.months[position];
-          if (month === undefined) return '';
-          return `<b>${formatMonth(month.year, month.month)}</b><br/>${plural(monthly.viewings[position] ?? 0, 'visionnage', 'visionnages')} · ${formatWatched(monthly.watchedS[position] ?? 0)}`;
-        },
-      }),
-    [monthly],
-  );
 
   if (index === undefined) return <p class="muted">Cette chaîne n'est pas dans le dataset.</p>;
   const channel = dataset.channels[index] as (typeof dataset.channels)[number];
@@ -87,9 +65,13 @@ export function ChannelCard(props: { channelId: string }) {
         <Avatar channel={channel} large />
         <div>
           <h2>{channel.name ?? 'Chaîne sans nom'}</h2>
-          <YouTubeLink href={channelUrl(channel.id)} label="Ouvrir la chaîne sur YouTube ↗" />
+          <div class="cell-line">
+            <BadgeIcons channel={index} />
+            <YouTubeLink href={channelUrl(channel.id)} label="Ouvrir la chaîne sur YouTube ↗" />
+          </div>
         </div>
       </div>
+      <StoryBlock channel={index} channelId={channel.id} />
       <FiltersNote />
       {row === null ? (
         <p class="muted">Aucun visionnage de cette chaîne avec les filtres actifs.</p>
@@ -113,20 +95,6 @@ export function ChannelCard(props: { channelId: string }) {
                 {row.bars === 0 ? 'aucune barre' : `sur ${plural(row.bars, 'barre', 'barres')}`}
               </div>
             </div>
-          </div>
-          <div class="card flush">
-            <h3>Mes visionnages dans le temps</h3>
-            <div class="sub">Visionnages par mois · clic : détailler le mois</div>
-            <Chart
-              option={option}
-              height={130}
-              label="Visionnages de la chaîne par mois"
-              stack
-              slicesAt={(position) => {
-                const month = monthly.months[position];
-                return month === undefined ? null : [...slices, { kind: 'month', ...month }];
-              }}
-            />
           </div>
           <dl class="kv">
             <dt>Première vidéo</dt>

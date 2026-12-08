@@ -4,11 +4,12 @@
  * disposal, the reduced motion, and the click that opens the drill-down list of a slice (§2.3). Each new option
  * of a figure is merged into the previous one: a figure's options always carry the same keys (D-54).
  */
-import { BarChart, HeatmapChart, ScatterChart } from 'echarts/charts';
+import { BarChart, HeatmapChart, LineChart, ScatterChart } from 'echarts/charts';
 import {
   CalendarComponent,
   DataZoomSliderComponent,
   GridComponent,
+  LegendComponent,
   MarkLineComponent,
   TooltipComponent,
   VisualMapPiecewiseComponent,
@@ -23,10 +24,12 @@ import { CHART_THEMES } from './themes.ts';
 echarts.use([
   BarChart,
   HeatmapChart,
+  LineChart,
   ScatterChart,
   CalendarComponent,
   DataZoomSliderComponent,
   GridComponent,
+  LegendComponent,
   MarkLineComponent,
   TooltipComponent,
   VisualMapPiecewiseComponent,

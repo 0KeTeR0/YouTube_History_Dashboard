@@ -15,6 +15,11 @@
  *                                                     `bar:..10`, `bar:10..20`
  *   #/channels?detail=discovered:2021-01-01..2021-12-31
  *                                                     the channels discovered in 2021
+ *   #/relationship?detail=badge:crush                 the channels with the badge ⚡ (D-66)
+ *   #/relationship?detail=lifespan:0..0               the relationships of a single day (`lifespan:1826..`: 5
+ *                                                     years or more)
+ *   #/relationship?detail=path:cascade,discovered:2021-01-01..2021-12-31
+ *                                                     the channels discovered in a cascade in 2021 (D-69)
  */
 import { type Slice, SliceSchema } from '../../core/query/index.ts';
 
@@ -76,6 +81,12 @@ export function encodeSlice(slice: Slice): string {
       return `${slice.kind}:${encodeRange(slice)}`;
     case 'discovered':
       return `discovered:${slice.from}..${slice.to}`;
+    case 'badge':
+      return `badge:${slice.badge}`;
+    case 'lifespan':
+      return `lifespan:${encodeRange(slice)}`;
+    case 'path':
+      return `path:${slice.how}`;
   }
 }
 
@@ -122,11 +133,18 @@ export function decodeSlice(text: string): Slice | null {
       break;
     case 'duration':
     case 'age':
-    case 'bar': {
+    case 'bar':
+    case 'lifespan': {
       const range = decodeRange(value);
       candidate = range === null ? null : { kind, ...range };
       break;
     }
+    case 'badge':
+      candidate = { kind, badge: value };
+      break;
+    case 'path':
+      candidate = { kind, how: value };
+      break;
     default:
       return null;
   }

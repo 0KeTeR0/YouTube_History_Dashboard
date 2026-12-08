@@ -22,6 +22,11 @@ type Colors = {
   empty: string;
   outside: string;
   levels: readonly [string, string, string, string];
+  /** Two hues apart from the red, for the categories of a figure that the red alone cannot tell (P5). */
+  second: string;
+  third: string;
+  /** A mid grey between `text3` and `border`, for a residual category that must stay visible (P5). */
+  muted: string;
 };
 
 export const CHART_COLORS: Record<'light' | 'dark', Colors> = {
@@ -36,6 +41,9 @@ export const CHART_COLORS: Record<'light' | 'dark', Colors> = {
     empty: '#e8e8ed',
     outside: '#f7f7f9',
     levels: ['#ff978e', '#f2554b', '#d41b11', '#8f0f09'],
+    second: '#2f6db5',
+    third: '#8a3fb0',
+    muted: '#b3b5bc',
   },
   dark: {
     series: '#ff4e45',
@@ -48,6 +56,9 @@ export const CHART_COLORS: Record<'light' | 'dark', Colors> = {
     empty: '#2c2c32',
     outside: '#1f1f23',
     levels: ['#8f2b25', '#c4362d', '#f0493f', '#ff9a93'],
+    second: '#6fa8e6',
+    third: '#c08ae0',
+    muted: '#4d4d55',
   },
 };
 

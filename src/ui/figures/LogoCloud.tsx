@@ -2,7 +2,8 @@
  * The cloud of logos of the most watched channels (docs/05-CATALOGUE.md §3; D-52): 50 or 100 channels, the area
  * of a logo proportional to its watched time or its videos, the whole period or one of its years, or the same
  * as a ranking (histogram). Follows every global filter; its year only narrows the period (D-50). A click on a
- * logo or a bar details the channel (in that year).
+ * logo or a bar details the channel (in that year). The badges of a channel (D-66) are in its tooltip, on its
+ * logo when it is large enough and after its name in the histogram.
  */
 import { useMemo, useRef, useState } from 'preact/hooks';
 import type { DatasetChannel } from '../../core/dataset.ts';
@@ -18,6 +19,7 @@ import {
   type Slice,
   topChannels,
 } from '../../core/query/index.ts';
+import { BadgeIcons, badgeEmojis, badgeNames } from '../badges.tsx';
 import { Chart } from '../charts/Chart.tsx';
 import { rankingOption } from '../charts/options.ts';
 import { Segmented } from '../components/controls.tsx';
@@ -61,8 +63,12 @@ function Logo(props: { channel: DatasetChannel; size: number }) {
   );
 }
 
+/** Logos at least this wide show their badges in a corner. */
+const BADGED_LOGO = 56;
+
 function Cloud(props: { rows: ChannelRow[]; metric: ChannelMetric; onOpen: (row: ChannelRow) => void }) {
   const { dataset } = useData();
+  const badges = useAppState().badges.value;
   const host = useRef<HTMLDivElement>(null);
   const width = useWidth(host);
   const [hover, setHover] = useState<number | null>(null);
@@ -109,7 +115,9 @@ function Cloud(props: { rows: ChannelRow[]; metric: ChannelMetric; onOpen: (row:
               height: `${2 * r}px`,
               transform: `translate(${x - r}px, ${y - r}px)`,
             }}
-            aria-label={`${index + 1}. ${channel.name ?? 'Chaîne sans nom'} : ${rowText(row)}`}
+            aria-label={`${index + 1}. ${channel.name ?? 'Chaîne sans nom'} : ${rowText(row)}${
+              badgeNames(badges, row.channel) === '' ? '' : ` · badges : ${badgeNames(badges, row.channel)}`
+            }`}
             onClick={() => props.onOpen(row)}
             onMouseEnter={() => setHover(index)}
             onMouseLeave={() => setHover(null)}
@@ -117,6 +125,11 @@ function Cloud(props: { rows: ChannelRow[]; metric: ChannelMetric; onOpen: (row:
             onBlur={() => setHover(null)}
           >
             <Logo channel={channel} size={2 * r} />
+            {2 * r >= BADGED_LOGO && badgeEmojis(badges, row.channel) !== '' ? (
+              <span class="logo-badges" aria-hidden="true">
+                {badgeEmojis(badges, row.channel)}
+              </span>
+            ) : null}
           </button>
         );
       })}
@@ -134,6 +147,11 @@ function Cloud(props: { rows: ChannelRow[]; metric: ChannelMetric; onOpen: (row:
           </b>
           <br />
           {rowText(hovered)}
+          {badgeNames(badges, hovered.channel) === '' ? null : (
+            <div class="tip-badges">
+              <BadgeIcons channel={hovered.channel} /> {badgeNames(badges, hovered.channel)}
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -145,6 +163,7 @@ export function LogoCloud(props: { range: DayRange | null }) {
   const { prepared, dataset } = useData();
   const selection = state.selection.value;
   const watched = state.watched.value;
+  const badges = state.badges.value;
   const [mode, setMode] = useState<'cloud' | 'bars'>('cloud');
   const [metric, setMetric] = useState<ChannelMetric>('watched');
   const [count, setCount] = useState<'50' | '100'>('50');
@@ -169,17 +188,24 @@ export function LogoCloud(props: { range: DayRange | null }) {
   const option = useMemo(
     () =>
       rankingOption({
-        names: rows.map((row) => dataset.channels[row.channel]?.name ?? 'Chaîne sans nom'),
+        names: rows.map((row) => {
+          const name = dataset.channels[row.channel]?.name ?? 'Chaîne sans nom';
+          const emojis = badgeEmojis(badges, row.channel);
+          return emojis === '' ? name : `${name} ${emojis}`;
+        }),
         logos: rows.map((row) => dataset.channels[row.channel]?.avatarUrl ?? null),
         values: rows.map((row) => (metric === 'watched' ? Math.round(row.watchedS / 360) / 10 : row.videos)),
         valueLabel: (value) => (metric === 'watched' ? `${formatNumber(value)} h` : formatNumber(value)),
         tooltip: (index) => {
           const row = rows[index];
           if (row === undefined) return '';
-          return `<b>${index + 1}. ${dataset.channels[row.channel]?.name ?? 'Chaîne sans nom'}</b><br/>${rowText(row)}`;
+          const names = badgeNames(badges, row.channel);
+          return `<b>${index + 1}. ${dataset.channels[row.channel]?.name ?? 'Chaîne sans nom'}</b><br/>${rowText(row)}${
+            names === '' ? '' : `<br/>${badgeEmojis(badges, row.channel)} ${names}`
+          }`;
         },
       }),
-    [rows, metric, dataset],
+    [rows, metric, dataset, badges],
   );
 
   return (

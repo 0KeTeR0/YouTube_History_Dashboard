@@ -47,9 +47,12 @@ function DetailPanel(props: { entry: Extract<PanelEntry, { kind: 'detail' }> }) 
   const selection = state.selection.value;
   const watched = state.watched.value;
   const filterCount = activePills(state.watchTime.value, state.filters.value).length;
+  const badges = state.badges.value;
+  // The discovery paths are computed only for a slice that needs them (lazy signal).
+  const paths = props.entry.slices.some((slice) => slice.kind === 'path') ? state.paths.value : null;
   const subset = useMemo(
-    () => applySlices(data.prepared, selection, props.entry.slices),
-    [data, selection, props.entry],
+    () => applySlices(data.prepared, selection, props.entry.slices, { badges, paths }),
+    [data, selection, props.entry, badges, paths],
   );
   const figures = useMemo(() => keyFigures(data.prepared, subset, watched), [data, subset, watched]);
   const [tab, setTab] = useState<'videos' | 'channels'>('videos');

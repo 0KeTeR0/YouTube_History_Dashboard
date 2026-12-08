@@ -20,6 +20,7 @@ const custom: Settings = {
   },
   ui: { theme: 'dark' },
   retention: { finishedMin: 85, abandonedMax: 40, minBars: 5 },
+  badges: { ...DEFAULT_SETTINGS.badges, heartMetric: 'videos', crushVideos: 8, comebackGapDays: 548 },
 };
 
 describe('reading the stored settings', () => {
@@ -54,6 +55,7 @@ describe('reading the stored settings', () => {
       filters: custom.filters,
       ui: DEFAULT_SETTINGS.ui,
       retention: DEFAULT_SETTINGS.retention,
+      badges: DEFAULT_SETTINGS.badges,
     });
   });
 
@@ -62,6 +64,25 @@ describe('reading the stored settings', () => {
     const read = readStoredSettings(JSON.stringify({ version: 1, ...before }));
     expect(read).toEqual({ ...before, retention: DEFAULT_SETTINGS.retention });
     expect(DEFAULT_SETTINGS.retention).toEqual({ finishedMin: 90, abandonedMax: 35, minBars: 10 });
+  });
+
+  it('reads a text stored before the badges section existed (P1 to P4) with its defaults', () => {
+    const { badges: _, ...before } = custom;
+    const read = readStoredSettings(JSON.stringify({ version: 1, ...before }));
+    expect(read).toEqual({ ...before, badges: DEFAULT_SETTINGS.badges });
+    expect(DEFAULT_SETTINGS.badges).toMatchObject({ heartMetric: 'watched', heartTop: 10, crushVideos: 10 });
+  });
+
+  it.each([
+    ['an unknown measure for ❤', { heartMetric: 'likes' }],
+    ['a share of 0 %', { crushShare: 0 }],
+    ['a window over a year', { windowDays: 400 }],
+    ['a fractional count', { crushVideos: 1.5 }],
+    ['a negative age', { freshDays: -1 }],
+  ])('refuses badge thresholds with %s (the section falls back to its defaults)', (_, badges) => {
+    const read = readStoredSettings(JSON.stringify({ version: 1, ui: custom.ui, badges }));
+    expect(read.badges).toEqual(DEFAULT_SETTINGS.badges);
+    expect(read.ui).toEqual(custom.ui);
   });
 
   it.each([
@@ -133,17 +154,33 @@ describe('settings in the application state', () => {
     expect(state.filters.value.includeGone).toBe(false);
   });
 
-  it('resets the watched time, the filters and the retention, not the display', () => {
+  it('resets the watched time, the filters, the retention and the badges, not the display', () => {
     const state = createAppState({ storage: null });
     state.setTheme('dark');
     state.setFilters({ includeGone: false, minWatchedS: 60 });
     state.setWatchTime({ method: 'bar' });
     state.setRetention({ minBars: 3 });
+    state.setBadges({ crushVideos: 5 });
     state.resetAll();
     expect(state.filters.value).toEqual(DEFAULT_SETTINGS.filters);
     expect(state.watchTime.value).toEqual(DEFAULT_SETTINGS.watchTime);
     expect(state.retention.value).toEqual(DEFAULT_SETTINGS.retention);
+    expect(state.badgeSettings.value).toEqual(DEFAULT_SETTINGS.badges);
     expect(state.ui.value.theme).toBe('dark');
+  });
+
+  it('stores the badge thresholds and refuses an invalid one', () => {
+    const storage = memoryStorage();
+    const state = createAppState({ storage });
+    expect(state.setBadges({ heartMetric: 'videos', neglectedDays: 730 })).toBe(true);
+    expect(readStoredSettings(storage.getItem(SETTINGS_STORAGE_KEY)).badges).toEqual({
+      ...DEFAULT_SETTINGS.badges,
+      heartMetric: 'videos',
+      neglectedDays: 730,
+    });
+    expect(state.setBadges({ crushShare: 0 })).toBe(false);
+    expect(state.badgeSettings.value.crushShare).toBe(DEFAULT_SETTINGS.badges.crushShare);
+    state.dispose();
   });
 
   it('stores the retention thresholds and refuses "abandoned" at or above "finished"', () => {

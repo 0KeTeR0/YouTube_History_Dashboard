@@ -2,13 +2,25 @@
  * State of the interface (docs/01-ARCHITECTURE.md §2.2, D-22): signals for the dataset, the settings (watched
  * time, global filters, display), the route and the selection, which the query layer derives once per change
  * (§2.3). The watched time and the filtered selection are two computed values, so that a filter does not
- * recompute the watched time (D-46). Settings are persisted in the `localStorage` (§6.3).
+ * recompute the watched time (D-46). The badges of the channels are a third, computed once per dataset and
+ * settings, never per row nor per figure, and that no filter recomputes (D-66). Settings are persisted in the
+ * `localStorage` (§6.3).
  *
  * Created by a factory (not module globals): each test builds its own state.
  */
 import { batch, computed, effect, signal } from '@preact/signals';
-import { computeWatched, selectViewings } from '../../core/query/index.ts';
 import {
+  allViewings,
+  channelBadges,
+  computeWatched,
+  discoveryPaths,
+  periodRange,
+  selectViewings,
+} from '../../core/query/index.ts';
+import {
+  type BadgeSettings,
+  BadgeSettingsSchema,
+  DEFAULT_BADGES,
   DEFAULT_FILTERS,
   DEFAULT_RETENTION,
   DEFAULT_WATCH_TIME,
@@ -76,6 +88,8 @@ export function createAppState(options: AppStateOptions = {}) {
   const ui = signal(stored.ui);
   /** Thresholds of the retention of the channels (D-62). */
   const retention = signal<RetentionSettings>(stored.retention);
+  /** Thresholds of the badges of the channels (D-66 to D-69). */
+  const badgeSettings = signal<BadgeSettings>(stored.badges);
   const systemDark = signal(options.systemDark ?? false);
   const load = signal<LoadState>({ status: 'loading' });
   const today = signal(options.today ?? localDay(Date.now(), TIME_ZONE));
@@ -94,6 +108,38 @@ export function createAppState(options: AppStateOptions = {}) {
       ? EMPTY_SELECTION
       : selectViewings(loaded.prepared, watched.value, filters.value, today.value);
   });
+  /**
+   * Badges of the channels: the whole history, whatever the filters (D-66); depends on the dataset, the watched
+   * time (❤ by watched time), the badge and the retention settings only.
+   */
+  const badges = computed(() => {
+    const loaded = data.value;
+    return loaded === null
+      ? null
+      : channelBadges(loaded.prepared, watched.value, badgeSettings.value, retention.value);
+  });
+  /** Days of the period within the history (D-50). */
+  const range = computed(() => {
+    const loaded = data.value;
+    return loaded === null ? null : periodRange(loaded.prepared, filters.value.period, today.value);
+  });
+  /**
+   * How the channels discovered in the period were discovered, in the sessions of the selection (D-69); lazy:
+   * computed only when a figure or a slice reads it.
+   */
+  const paths = computed(() => {
+    const loaded = data.value;
+    return loaded === null
+      ? null
+      : discoveryPaths(loaded.prepared, selection.value, watched.value, range.value);
+  });
+  /** The same over every viewing: the story of a channel tells its whole relationship (D-70). Lazy too. */
+  const wholePaths = computed(() => {
+    const loaded = data.value;
+    return loaded === null
+      ? null
+      : discoveryPaths(loaded.prepared, allViewings(loaded.prepared), watched.value, null);
+  });
   /** Theme actually shown. */
   const theme = computed<'light' | 'dark'>(() =>
     ui.value.theme === 'system' ? (systemDark.value ? 'dark' : 'light') : ui.value.theme,
@@ -105,6 +151,7 @@ export function createAppState(options: AppStateOptions = {}) {
       filters: filters.value,
       ui: ui.value,
       retention: retention.value,
+      badges: badgeSettings.value,
     });
     try {
       storage?.setItem(SETTINGS_STORAGE_KEY, text);
@@ -145,13 +192,23 @@ export function createAppState(options: AppStateOptions = {}) {
     return true;
   }
 
-  /** Back to the default watched time and retention, and no filter (the display is kept). */
+  /** Applies a change of the badge thresholds; false (nothing changed) when the result is invalid. */
+  function setBadges(patch: Partial<BadgeSettings>): boolean {
+    const parsed = BadgeSettingsSchema.safeParse({ ...badgeSettings.value, ...patch });
+    if (!parsed.success) return false;
+    measured();
+    badgeSettings.value = parsed.data;
+    return true;
+  }
+
+  /** Back to the default watched time, retention and badges, and no filter (the display is kept). */
   function resetAll() {
     measured();
     batch(() => {
       watchTime.value = DEFAULT_WATCH_TIME;
       filters.value = DEFAULT_FILTERS;
       retention.value = DEFAULT_RETENTION;
+      badgeSettings.value = DEFAULT_BADGES;
     });
   }
 
@@ -168,6 +225,7 @@ export function createAppState(options: AppStateOptions = {}) {
     filters,
     ui,
     retention,
+    badgeSettings,
     systemDark,
     load,
     today,
@@ -175,10 +233,15 @@ export function createAppState(options: AppStateOptions = {}) {
     data,
     watched,
     selection,
+    badges,
+    range,
+    paths,
+    wholePaths,
     theme,
     setWatchTime,
     setFilters,
     setRetention,
+    setBadges,
     resetAll,
     setTheme,
     /** Goes to a page; the side panel closes. */
