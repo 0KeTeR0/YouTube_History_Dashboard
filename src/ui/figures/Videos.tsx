@@ -10,7 +10,7 @@ import { useMemo, useState } from 'preact/hooks';
 import type { DatasetVideo } from '../../core/dataset.ts';
 import {
   CLASSES,
-  type ClassRange,
+  classSlice,
   type Dimension,
   type Distribution,
   type Extremes,
@@ -54,7 +54,7 @@ function useVideo(): (index: number) => DatasetVideo {
 }
 
 /** A video as a button: its thumbnail, its title, its channel and a note; a click opens its card. */
-function VideoButton(props: { video: DatasetVideo; note: string }) {
+export function VideoButton(props: { video: DatasetVideo; note: string }) {
   const state = useAppState();
   const { dataset } = useData();
   const channel = props.video.channel === null ? null : dataset.channels[props.video.channel];
@@ -77,7 +77,7 @@ function VideoButton(props: { video: DatasetVideo; note: string }) {
   );
 }
 
-function TiedOut(props: { count: number; value: string }) {
+export function TiedOut(props: { count: number; value: string }) {
   if (props.count === 0) return null;
   return (
     <div class="tied-out">
@@ -136,7 +136,7 @@ export function RewatchedCard(props: { top: Top<VideoRow>; first: number | null 
   );
 }
 
-function ExtremeList(props: {
+export function ExtremeList(props: {
   title: string;
   top: Top<VideoRow>;
   value: (row: VideoRow) => string;
@@ -232,9 +232,22 @@ const DIMENSION_TEXT: Record<
     axis: 'barre',
     label: 'Répartition de la barre',
   },
+  views: {
+    title: 'Vues des vidéos regardées',
+    sub: "Vues sur YouTube aujourd'hui de la vidéo de chaque visionnage (une vidéo revue compte de nouveau) : des vidéos confidentielles aux succès planétaires",
+    unclassified: 'aux vues inconnues (API pas encore demandée, vidéo disparue ou inconnue de YouTube)',
+    axis: 'vues',
+    label: 'Vues des vidéos regardées',
+  },
+  subscribers: {
+    title: 'Petites et grandes chaînes',
+    sub: "Abonnés aujourd'hui de la chaîne de chaque visionnage ; « masqués » : la chaîne cache leur nombre. YouTube arrondit les abonnés",
+    unclassified:
+      "d'une chaîne aux abonnés inconnus (API pas encore demandée, vidéo disparue, chaîne inconnue de YouTube)",
+    axis: 'abonnés',
+    label: 'Abonnés des chaînes regardées',
+  },
 };
-
-const classSlice = (dimension: Dimension, range: ClassRange): Slice => ({ kind: dimension, ...range });
 
 const share = (part: number, whole: number) => (whole === 0 ? 0 : Math.round((part / whole) * 1000) / 10);
 
@@ -251,7 +264,15 @@ const measureOf = (
  * years × classes (share of each class within its year, the four levels of the calendar at the quartiles of the
  * cells, D-53). A click on a bar details its class, on a cell its class in its year.
  */
-export function DistributionCard(props: { distribution: Distribution; median?: string; byYear: boolean }) {
+export function DistributionCard(props: {
+  distribution: Distribution;
+  median?: string;
+  byYear: boolean;
+  /** A note under the counts (the Data API's, P7). */
+  note?: ComponentChildren;
+  /** Distinct channels per class, said in the tooltips (subscribers). */
+  channels?: Int32Array;
+}) {
   const state = useAppState();
   const colors = CHART_COLORS[state.theme.value];
   const { distribution } = props;
@@ -278,9 +299,13 @@ export function DistributionCard(props: { distribution: Distribution; median?: s
       tooltip: (k) =>
         html`<b>${labels[k] ?? ''}</b><br/>${formatDecimal(shares[k] ?? 0)} % ${
           metric === 'videos' ? 'des visionnages' : 'du temps regardé'
-        }<br/>${plural(distribution.viewings[k] as number, 'visionnage', 'visionnages')} · ${formatWatched(distribution.watchedS[k] as number)}`,
+        }<br/>${plural(distribution.viewings[k] as number, 'visionnage', 'visionnages')} · ${formatWatched(distribution.watchedS[k] as number)}${
+          props.channels === undefined
+            ? ''
+            : html`<br/>${plural(props.channels[k] ?? 0, 'chaîne', 'chaînes')}`
+        }`,
     });
-  }, [distribution, metric, labels, classes, colors]);
+  }, [distribution, metric, labels, classes, colors, props.channels]);
 
   const { years, byYear } = distribution;
   const cells = useMemo(() => {
@@ -355,6 +380,7 @@ export function DistributionCard(props: { distribution: Distribution; median?: s
               distribution.unclassified > 1 ? 'non comptés' : 'non compté'
             }`}
       </div>
+      {props.note}
       {distribution.classified === 0 ? (
         <div class="empty-page">Aucun visionnage à répartir.</div>
       ) : (
@@ -364,10 +390,8 @@ export function DistributionCard(props: { distribution: Distribution; median?: s
             height={240}
             label={`${text.label} : ${metric === 'videos' ? 'visionnages' : 'temps regardé'}`}
             slicesAt={(k) => {
-              const range = classes[k];
-              return range === undefined || (distribution.viewings[k] as number) === 0
-                ? null
-                : [classSlice(dimension, range)];
+              const slice = classSlice(dimension, k);
+              return slice === null || (distribution.viewings[k] as number) === 0 ? null : [slice];
             }}
           />
           {props.byYear ? (
@@ -378,10 +402,10 @@ export function DistributionCard(props: { distribution: Distribution; median?: s
               slicesAt={(index) => {
                 const count = classes.length;
                 const year = years[Math.floor(index / count)];
-                const range = classes[index % count];
-                if (year === undefined || range === undefined || (byYear.viewings[index] as number) === 0)
+                const slice = classSlice(dimension, index % count);
+                if (year === undefined || slice === null || (byYear.viewings[index] as number) === 0)
                   return null;
-                return [{ kind: 'year', year }, classSlice(dimension, range)];
+                return [{ kind: 'year', year }, slice];
               }}
             />
           ) : null}

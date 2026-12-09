@@ -27,8 +27,10 @@ describe('dataset contract (01 §6.2)', () => {
   it('refuses what is not a dataset, or a version it does not know', () => {
     expect(() => decodeDataset('{')).toThrow(expect.objectContaining({ code: 'not_json' }));
     expect(codeOf({ format: 'other', version: 1 })).toBe('not_a_dataset');
-    expect(codeOf({ ...valid(), version: 2 })).toBe('unsupported_version');
-    expect(() => parseDataset({ ...valid(), version: 2 })).toThrow(/npm run ingest/);
+    // Version 1, without the fields of the Data API (P7): refused with the message to rebuild it.
+    expect(codeOf({ ...valid(), version: 1 })).toBe('unsupported_version');
+    expect(codeOf({ ...valid(), version: 3 })).toBe('unsupported_version');
+    expect(() => parseDataset({ ...valid(), version: 1 })).toThrow(/npm run ingest/);
   });
 
   it('refuses an invalid dataset', () => {

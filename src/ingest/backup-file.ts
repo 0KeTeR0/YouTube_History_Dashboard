@@ -33,6 +33,8 @@ export const INGEST_ERROR_CODES = [
   'unreadable',
   'unsupported_version',
   'invalid',
+  /** A file of the Data API's cache cannot be read (P7): nothing is asked again in its place. */
+  'api_cache',
 ] as const;
 export type IngestErrorCode = (typeof INGEST_ERROR_CODES)[number];
 

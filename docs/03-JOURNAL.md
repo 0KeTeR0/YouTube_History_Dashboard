@@ -792,3 +792,101 @@ Points ouverts pour la suite :
   les pages qui les lisent quand la méthode du temps regardé change ; largeurs sous 1 100 px non mesurées.
 - `.claude/launch.json` : toujours ni ignoré ni commité.
 - Consigne P8 : à relire après la revue de P7.
+
+## 2026-12-10 — P7 — enrichissement par la Data API
+
+Branche / commits : `feat/p7-data-api` (depuis `a17d5c0`, la consigne de P7) : un commit de code et de tests,
+un commit des corrections vues en réel, un commit de documentation ; fusion `--no-ff` dans `main` en local,
+**pas poussée** (D-32).
+
+Fait :
+- Avant de coder, comptes sans réseau sur ma sauvegarde (`private/`) : l'extension a déjà enrichi toutes les
+  vidéos et chaînes ; hors vidéos disparues, la sauvegarde n'a aucun champ vide ; ce qui manque, ce sont les
+  statistiques, les sujets, la catégorie et la langue. Estimation des unités du premier enrichissement, budget,
+  moment des appels, définitions, comportement face aux filtres et chapitre 6 proposés, validés en entier
+  (D-77 à D-84).
+- Préparation : client de `videos.list`, `channels.list` et `videoCategories.list` repris de YT-Historian et
+  adapté (clé dans l'en-tête, parties de P7, catégories en français ; erreurs classées en quota épuisé, clé
+  refusée, passagère, inattendue, messages en français qui ne répètent ni la clé ni l'API ; trois nouvelles
+  tentatives) ; `.env` lu par `util.parseEnv` (D-77) ; cache disque allégé, écrit de façon atomique et en chemin
+  (D-79) ; plan des identifiants absents du cache, estimation des unités, quatre appels à la fois, budget par
+  jour de quota de Los Angeles, arrêts propres (D-78) ; vidéos disparues jamais demandées (D-80) ; champs `api`
+  tirés du cache seul, dataset en version 2 (D-81) ; rapport des unités dépensées, ou de ce qui reste à demander ;
+  `--no-api` pour `npm run ingest` et `npm start`, qui ne lisent alors pas `.env`.
+- Couche de requêtes : colonnes de l'API dans `prepareDataset` ; couverture, catégories, langues, sujets,
+  classes de vues et d'abonnés, classements par vues, pépites, part du catalogue, chaînes les plus explorées
+  (`query/api.ts`, `query/classes.ts`) ; six tranches nouvelles, leur place dans l'adresse et leurs libellés.
+- Interface : page « Thèmes et langues » ; cartes de l'API des pages des vidéos et des chaînes ; colonnes vues,
+  abonnés et catalogue des listes ; chiffres de l'API des fiches, ou pourquoi ils manquent ; chapitre 6 de « Mon
+  année » ; note « chiffres actuels » avec la couverture sur chaque figure ; sans aucune réponse de l'API, une
+  seule note à la place des figures (D-83, D-84).
+- Tests (47 de plus, 528 en tout), jamais le réseau : réponses synthétiques et faux `fetch` ; client (en-tête,
+  lots de 50, nouvelles tentatives, réponse inconnue refusée), classement des erreurs, jour de quota (été et
+  hiver), `.env`, champs du dataset (langue, sujets, abonnés masqués) ; enrichissement par le cache (une seule
+  demande par identifiant, 0 unité au second passage, seuls les identifiants nouveaux d'une sauvegarde plus
+  récente, budget, quota épuisé, clé refusée, clé absente de tout ce qui est écrit), préparation sans clé et avec
+  `--no-api` ; calculs, tranches, adresse et libellés sur un dataset synthétique avec son cache ; pages, fiches
+  et chapitre 6 ; garde-fous du dépôt (`.env.example` vide, `.env` lu par un seul fichier, aucune variable
+  `VITE_`).
+- Premier enrichissement réel, **lancé avec mon accord** sur l'estimation : dépense égale à l'estimation, sans
+  nouvelle tentative, bien sous le budget ; quelques vidéos inconnues de YouTube, aucune chaîne. Second
+  lancement : 0 unité, rien de réécrit. `npm run verify` : écart nul. Aucune chaîne en forme de clé Google dans
+  `data/`, `private/` ni `dist/` (cherché sans lire `.env`). Comptes et rapports dans `private/`.
+- En réel, sur ma sauvegarde enrichie (serveur de développement dans le navigateur intégré, thème sombre) :
+  page « Thèmes et langues » (catégories, carte des années, grands thèmes, sujets précis, langues), cartes des
+  pages des vidéos et des chaînes, fiche d'une vidéo, chapitre 6 d'une année ; sans réponse de l'API (avant
+  l'enrichissement), une seule note par page ; aucune exception dans la console.
+- Mesure (`private/p7-measure.ts`, Chrome sans interface sur le serveur de développement, à 1 500 et 1 100 px,
+  21 changements par page : période, méthode du temps regardé, vidéos disparues) : « Thèmes et langues », la page
+  d'une année (chapitre 6 compris) et la vue d'ensemble ont leurs médianes autour du quart de la cible, aucun
+  échantillon au-delà ; « Les vidéos » et « Les chaînes » ont leurs médianes entre 120 et 150 ms, et 2 changements
+  sur 84 un peu au-delà de 200 ms (au plus 216 ms), comme P5 en avait 1. Les calculs de P7 n'y coûtent que
+  quelques millisecondes (`private/p7-query-time.ts`) : le reste est le dessin des graphiques.
+- Thème clair des nouvelles figures vu en réel.
+
+Problèmes rencontrés (et résolution ou contournement) :
+- Des scripts d'édition passés par un heredoc de Bash perdaient leurs barres obliques inverses : deux
+  expressions régulières faussées et deux remplacements manqués, vus au typecheck et aux tests, corrigés ; les
+  éditions suivantes s'en passent.
+- Un script de contrôle de la clé lisait `.env` pour la chercher dans mes fichiers : refusé, ma consigne
+  l'interdit ; remplacé par la recherche de toute chaîne en forme de clé Google, sans lire `.env`.
+- `.claude/launch.json` appartient à une autre session : pas de lancement `npm start -- --no-api` par l'outil
+  d'aperçu ; vérification et mesure sur le serveur de développement, qui n'appelle jamais l'API. La vue
+  d'ensemble, inchangée, y mesure comme sur le build de P6 : la comparaison tient.
+- `.env.example`, renommé en `.env` pour y mettre la clé, avait quitté le dépôt : restauré depuis le commit, vide.
+- Vu en réel et corrigé : le classement des catégories, à côté de la carte des années, était écrasé (première
+  barre coupée) : les deux sont l'un sous l'autre ; des parts minuscules affichées « 0 % » (« < 0,1 % », « < 1 % »
+  au chapitre 6) ; « ▲ 1 pts » ; un code de langue que Chrome ne nomme pas s'affichait tel quel ; le texte des
+  langues les disait « souvent non déclarées », alors que toute vidéo enrichie en a une (parlée, sinon celle du
+  titre) ; « la somme dépasse 100 % » était faux pour les grands thèmes (une vidéo peut n'avoir que des sujets
+  précis) ; `--no-api` sans clé disait « pas de clé ».
+- Première mesure : « Les vidéos » et « Les chaînes » dépassaient la cible 3 à 4 fois sur 21. Les répartitions
+  par vues et par abonnés avaient chacune une carte année par année que la proposition validée ne prévoyait pas :
+  retirées, deux graphiques de moins à redessiner ; il reste 2 dépassements légers sur 84.
+
+Décisions : D-77 à D-84.
+
+Non vérifié en réel :
+- `npm start` (build, Chrome ouvert par lui) : l'outil d'aperçu ne lance que `npm start` sans `--no-api`.
+- L'arrêt au budget, sur quota épuisé ou sur une clé refusée, et le passage au jour de quota suivant : testés sur
+  des réponses synthétiques seulement (le premier enrichissement n'en a rencontré aucun).
+- Les largeurs sous 1 100 px.
+- Les clics des barres et des cases sur mes données (les tranches qu'ils ouvrent sont testées).
+- La CI GitHub (rien n'est poussé).
+
+Points ouverts pour la suite :
+- Seuils des pépites (moins de 10 000 vues, revue ou finie) : proposés avant l'enrichissement, à revoir sur mes
+  données (comptes dans `private/` : presque toutes le sont parce que finies).
+- « Les vidéos » et « Les chaînes » frôlent la cible au pire : ne dessiner que les figures visibles (point ouvert
+  depuis P2) les en éloignerait ; happy-dom n'implémente pas `IntersectionObserver` (il ne rappelle jamais), un
+  graphique serait donc tenu pour visible tant que l'observateur n'a rien dit.
+- Aucune chaîne de mon historique n'a ses abonnés masqués : la classe « masqués » reste vide ; la garder ?
+- Un visionnage d'une vidéo qui n'a que des sujets précis ne compte pour aucun grand thème : rattacher chaque
+  sujet précis à son grand thème ?
+- Les chiffres de l'API ne sont jamais rafraîchis (D-14) ; les règles de YouTube demandent de rafraîchir ou
+  d'effacer les données gardées plus de 30 jours.
+- Une configuration `npm start -- --no-api` dans `.claude/launch.json` permettrait de vérifier et mesurer sur le
+  build sans risque d'appel.
+- Ouverts par P2 à P6, à décider : script de mesure comme outil du dépôt ; logos ronds dans les étiquettes
+  d'ECharts ; un seul avertissement de couverture sur « Le temps » ; badges recalculés sur toutes les pages qui
+  les lisent quand la méthode du temps regardé change.

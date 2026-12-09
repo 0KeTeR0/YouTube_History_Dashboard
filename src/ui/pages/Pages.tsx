@@ -1,6 +1,6 @@
 /**
- * The pages of the shell: the overview, time, the channels, the relationship with them, the videos and my year,
- * and the page still to come.
+ * The pages of the shell: the overview, time, the channels, the relationship with them, the videos, my year,
+ * themes and languages; a page still to come would show its phase.
  */
 import { useAppState } from '../state/context.ts';
 import type { PageId } from '../state/route.ts';
@@ -9,6 +9,7 @@ import { Overview } from './Overview.tsx';
 import { pageInfo } from './pages.ts';
 import { RelationshipPage } from './Relationship.tsx';
 import { TimePage } from './Time.tsx';
+import { TopicsPage } from './Topics.tsx';
 import { VideosPage } from './Videos.tsx';
 import { YearPage } from './Year.tsx';
 
@@ -51,6 +52,8 @@ export function PageView() {
       return <VideosPage />;
     case 'year':
       return <YearPage />;
+    case 'topics':
+      return <TopicsPage />;
     default:
       return <ComingPage id={page} />;
   }

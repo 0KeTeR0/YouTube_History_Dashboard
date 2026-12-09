@@ -71,6 +71,18 @@ export const SliceSchema = z.discriminatedUnion('kind', [
   rangeSchema('lifespan', z.number().int().nonnegative(), true),
   /** The channels discovered this way in the sessions of the selection (D-69): every viewing of these channels. */
   z.object({ kind: z.literal('path'), how: z.enum(PATH_KINDS) }),
+  /** Data API (P7, D-82): the videos of this YouTube category, by its id. */
+  z.object({ kind: z.literal('category'), category: z.string().regex(/^\d{1,4}$/) }),
+  /** The videos of this topic, by the name of its Wikipedia article (`dataset.topics`). */
+  z.object({ kind: z.literal('topic'), topic: z.string().regex(/^[^,\s]{1,200}$/) }),
+  /** The videos of this language (main subtag, 'zxx': without speech). */
+  z.object({ kind: z.literal('language'), language: z.string().regex(/^[a-z]{2,3}$/) }),
+  /** Current views of the video, `min` ≤ views ≤ `max`; unknown views never match. */
+  rangeSchema('views', z.number().int().nonnegative(), true),
+  /** Current subscribers of the channel, `min` ≤ subscribers ≤ `max`; hidden or unknown never match. */
+  rangeSchema('subscribers', z.number().int().nonnegative(), true),
+  /** The channels whose subscribers are hidden: every viewing of their videos. */
+  z.object({ kind: z.literal('hidden'), what: z.literal('subscribers') }),
 ]);
 export type Slice = z.infer<typeof SliceSchema>;
 
@@ -186,6 +198,47 @@ function matcher(prepared: PreparedDataset, slice: Slice, context: SliceContext)
         return channel >= 0 && paths.kind[channel] === code;
       };
     }
+    case 'category': {
+      const category = prepared.categoryIndexById.get(slice.category) ?? -2;
+      return (index) => prepared.videoCategory[prepared.video[index] as number] === category;
+    }
+    case 'topic': {
+      const topic = prepared.topicIndexById.get(slice.topic);
+      if (topic === undefined) return () => false;
+      const { videoTopicStart, videoTopics } = prepared;
+      return (index) => {
+        const video = prepared.video[index] as number;
+        const end = videoTopicStart[video + 1] as number;
+        for (let at = videoTopicStart[video] as number; at < end; at++)
+          if (videoTopics[at] === topic) return true;
+        return false;
+      };
+    }
+    case 'language': {
+      const language = prepared.languageIndexById.get(slice.language) ?? -2;
+      return (index) => prepared.videoLanguage[prepared.video[index] as number] === language;
+    }
+    case 'views': {
+      const range: ClassRange = slice;
+      return (index) => {
+        const views = prepared.videoViews[prepared.video[index] as number] as number;
+        return !Number.isNaN(views) && inClosed(range, views);
+      };
+    }
+    case 'subscribers': {
+      const range: ClassRange = slice;
+      return (index) => {
+        const channel = channelOf(index);
+        if (channel < 0) return false;
+        const subscribers = prepared.channelSubscribers[channel] as number;
+        return !Number.isNaN(subscribers) && inClosed(range, subscribers);
+      };
+    }
+    case 'hidden':
+      return (index) => {
+        const channel = channelOf(index);
+        return channel >= 0 && prepared.channelHidden[channel] === 1;
+      };
   }
 }
 

@@ -62,7 +62,7 @@ flowchart LR
 
 | Partie | Rôle |
 |---|---|
-| **Préparation** (Node 26, `npm run ingest`, lancée aussi par `npm start`) | Trouve la dernière sauvegarde, la valide avec les schémas recopiés de YT-Historian, la normalise en vidéos, chaînes et **visionnages** (§3) avec tous les champs de date précalculés, applique la barre au visionnage qu'elle suit (D-17), compte les anomalies (doublons, vidéos disparues, visionnages sans heure), puis écrit `data/dataset.json`. P7 y ajoute la Data API (par le cache disque), P8 l'heure tirée d'un Takeout |
+| **Préparation** (Node 26, `npm run ingest`, lancée aussi par `npm start`) | Trouve la dernière sauvegarde, la valide avec les schémas recopiés de YT-Historian, la normalise en vidéos, chaînes et **visionnages** (§3) avec tous les champs de date précalculés, applique la barre au visionnage qu'elle suit (D-17), compte les anomalies (doublons, vidéos disparues, visionnages sans heure), puis écrit `data/dataset.json`. Avec une clé, elle demande à la Data API les seules vidéos et chaînes absentes du cache disque, dans le budget du jour, et en tire les champs `api` (P7) ; P8 y ajoutera l'heure tirée d'un Takeout |
 | **`data/dataset.json`** | Contrat entre les deux mondes (§6.2) : versionné, validé à l'écriture et au chargement, jamais commité, jamais dans `dist/` |
 | **Interface** (Chrome, Vite + Preact + `@preact/signals` + ECharts + CSS natif) | Charge le dataset, garde réglages et filtres dans des signaux, calcule chaque figure par la couche de requêtes, en mémoire (D-19). Aucun serveur applicatif : Vite ne fait que servir les fichiers et le dataset sur localhost |
 | **Recalcul indépendant** (`npm run verify`, `tools/verify.ts`, P0) | Refait les chiffres clés directement depuis la sauvegarde brute, par des boucles simples, sans le code de la préparation ni de la couche de requêtes ; l'écart doit être nul (méthode de `backup-report.ts` de YT-Historian, D-40) |
@@ -71,12 +71,12 @@ Code (✓ : créé ; le reste arrive avec les phases) :
 
 | Dossier | Contenu |
 |---|---|
-| `src/core/` | Logique pure, partagée par Node et le navigateur : schémas recopiés de la sauvegarde ✓ (`backup/` : `model.ts`, `backup.ts`, `watch-days.ts`), contrat du dataset ✓ (`dataset.ts`, avec `DATASET_URL`), dates et fuseau ✓ (`time.ts`), temps regardé ✓ (`watch-time.ts`), réglages ✓ (`settings.ts` : sections `watchTime`, `filters`, `ui`, `retention`, `badges` et leur enveloppe du `localStorage`, §6.3), couche de requêtes ✓ (`query/` : `prepare.ts`, `select.ts`, `slice.ts`, `key-figures.ts`, `lists.ts` (lignes des listes et des fiches, complétion D-42, série mensuelle), `days.ts` (calcul des jours sans `Date`, jours de la période, série quotidienne, jours records, moyennes, vidéos disparues, D-50), `calendar.ts` (fenêtres et jours du calendrier, niveaux, chaînes en tête), `timeline.ts` (pas jour, semaine ISO, mois), `streaks.ts` (suites et pauses), `race.ts` (course des chaînes), `cloud.ts` (rayons et placement du nuage, D-52), `hours.ts` (heures et séances, P3), `rank.ts` (règle commune des égalités, classements en une passe, D-63), `channels.ts` (figures des chaînes, D-61, D-62), `classes.ts` (classes de durée, d'âge et de barre, répartitions, médianes, D-64), `videos.ts` (plus revues, extrêmes, D-65), `badges.ts` (faits de la relation et badges des chaînes, D-66 à D-68, D-71), `relationship.ts` (figures de « Ma relation », chemins de découverte, D-69 à D-71), `year.ts` (années de l'historique, mêmes jours, faits d'une année, mouvements du top, sommaire, D-74 à D-76), `index.ts`) |
-| `src/ingest/` | Node seulement : recherche et lecture de la sauvegarde ✓ (`backup-file.ts`), barre des visionnages ✓ (`bar.ts`), normalisation et contrôles ✓ (`normalize.ts`), empreinte du code ✓ (`builder.ts`), préparation et écriture atomique ✓ (`ingest.ts`), rapport en français ✓ (`report-text.ts`) ; P7 client et cache de la Data API ; P8 lecture du Takeout |
+| `src/core/` | Logique pure, partagée par Node et le navigateur : schémas recopiés de la sauvegarde ✓ (`backup/` : `model.ts`, `backup.ts`, `watch-days.ts`), contrat du dataset ✓ (`dataset.ts`, avec `DATASET_URL`), dates et fuseau ✓ (`time.ts`), temps regardé ✓ (`watch-time.ts`), réglages ✓ (`settings.ts` : sections `watchTime`, `filters`, `ui`, `retention`, `badges` et leur enveloppe du `localStorage`, §6.3), couche de requêtes ✓ (`query/` : `prepare.ts`, `select.ts`, `slice.ts`, `key-figures.ts`, `lists.ts` (lignes des listes et des fiches, complétion D-42, série mensuelle), `days.ts` (calcul des jours sans `Date`, jours de la période, série quotidienne, jours records, moyennes, vidéos disparues, D-50), `calendar.ts` (fenêtres et jours du calendrier, niveaux, chaînes en tête), `timeline.ts` (pas jour, semaine ISO, mois), `streaks.ts` (suites et pauses), `race.ts` (course des chaînes), `cloud.ts` (rayons et placement du nuage, D-52), `hours.ts` (heures et séances, P3), `rank.ts` (règle commune des égalités, classements en une passe, D-63), `channels.ts` (figures des chaînes, D-61, D-62), `classes.ts` (classes de durée, d'âge et de barre, répartitions, médianes, D-64), `videos.ts` (plus revues, extrêmes, D-65), `badges.ts` (faits de la relation et badges des chaînes, D-66 à D-68, D-71), `relationship.ts` (figures de « Ma relation », chemins de découverte, D-69 à D-71), `year.ts` (années de l'historique, mêmes jours, faits d'une année, mouvements du top, sommaire, D-74 à D-76), `api.ts` (couverture de l'API, catégories, langues, sujets, classements par vues, pépites, part du catalogue, D-82, D-83), `index.ts`) |
+| `src/ingest/` | Node seulement : recherche et lecture de la sauvegarde ✓ (`backup-file.ts`), barre des visionnages ✓ (`bar.ts`), normalisation et contrôles ✓ (`normalize.ts`), empreinte du code ✓ (`builder.ts`), préparation ✓ (`ingest.ts`), écriture atomique ✓ (`files.ts`), rapport en français ✓ (`report-text.ts`) ; Data API ✓ (P7) : client (`data-api.ts`), clé et budget lus dans `.env` (`api-env.ts`), cache disque et quota (`api-cache.ts`), plan, budget et appels (`enrich.ts`), champs du dataset tirés du cache (`api-fields.ts`) ; P8 lecture du Takeout |
 | `src/serve/` | Node seulement, pour `npm start` et les serveurs de Vite ✓ : intergiciel et plugin du dataset, liste des fichiers refusés (`dataset-plugin.ts`, D-48), empreinte des sources de l'interface (`build-fingerprint.ts`), ouverture de Chrome (`chrome.ts`), préparation avec repli (`prepare-data.ts`) (D-47) |
-| `src/ui/` | Interface ✓ : `main.tsx` (démarrage, chargement), `App.tsx` (écrans, coquille), `state/` (état `app-state.ts`, chargement `load.ts`, routage `route.ts`, lien au navigateur `browser.ts`, contexte), `components/` (barre latérale, pastilles, contrôles, barre du haut, écrans de chargement), `lists/` (tableau virtualisé, listes des vidéos et des chaînes, tri, recherche, images et liens), `panel/` (panneau, fiches), `pages/` (dont `Overview.tsx`, la vue d'ensemble, `Time.tsx`, « Le temps », `Channels.tsx`, « Les chaînes », `Relationship.tsx`, « Ma relation », `Videos.tsx`, « Les vidéos », et `Year.tsx`, « Mon année »), `charts/` (composant ECharts commun, thèmes, options ; `html.ts` : gabarit des infobulles, qui échappe les textes insérés, D-73 ; `time-options.ts` : calendrier, timeline, course ; `hour-options.ts` : barres et cartes, reprises par P4 ; `channel-options.ts` : nuage de la rétention ; `relationship-options.ts` : frise d'une histoire, fidélité ou passade, amours, barres empilées ; `year-options.ts` : mois par mois), `figures/` (P2 : nuage des logos, calendrier d'activité, timeline, séries, course des chaînes, nombre qui monte, largeur observée ; P3 : `Hours.tsx`, heures et séances ; P4 : `Channels.tsx` et `Videos.tsx`, cartes des deux pages ; P5 : `Relationship.tsx`, cartes de « Ma relation » ; P6 : `Year.tsx`, barre d'année, chapitres de « Mon année » et cartes du sommaire), `badges.tsx` (noms, raisons et icônes des badges), `story.ts` (phrase de l'histoire d'une chaîne, affichée par `panel/Story.tsx`), `format.ts`, `labels.ts`, `styles.css` |
+| `src/ui/` | Interface ✓ : `main.tsx` (démarrage, chargement), `App.tsx` (écrans, coquille), `state/` (état `app-state.ts`, chargement `load.ts`, routage `route.ts`, lien au navigateur `browser.ts`, contexte), `components/` (barre latérale, pastilles, contrôles, barre du haut, écrans de chargement), `lists/` (tableau virtualisé, listes des vidéos et des chaînes, tri, recherche, images et liens), `panel/` (panneau, fiches), `pages/` (dont `Overview.tsx`, la vue d'ensemble, `Time.tsx`, « Le temps », `Channels.tsx`, « Les chaînes », `Relationship.tsx`, « Ma relation », `Videos.tsx`, « Les vidéos », `Year.tsx`, « Mon année », et `Topics.tsx`, « Thèmes et langues »), `charts/` (composant ECharts commun, thèmes, options ; `html.ts` : gabarit des infobulles, qui échappe les textes insérés, D-73 ; `time-options.ts` : calendrier, timeline, course ; `hour-options.ts` : barres et cartes, reprises par P4 ; `channel-options.ts` : nuage de la rétention ; `relationship-options.ts` : frise d'une histoire, fidélité ou passade, amours, barres empilées ; `year-options.ts` : mois par mois), `figures/` (P2 : nuage des logos, calendrier d'activité, timeline, séries, course des chaînes, nombre qui monte, largeur observée ; P3 : `Hours.tsx`, heures et séances ; P4 : `Channels.tsx` et `Videos.tsx`, cartes des deux pages ; P5 : `Relationship.tsx`, cartes de « Ma relation » ; P6 : `Year.tsx`, barre d'année, chapitres de « Mon année » et cartes du sommaire ; P7 : `Api.tsx`, cartes de l'API des pages des vidéos et des chaînes, et `Topics.tsx`, catégories, sujets et langues), `components/ApiNote.tsx` (note « chiffres actuels » et couverture, D-83), `panel/ApiFacts.tsx` (chiffres de l'API des fiches), `badges.tsx` (noms, raisons et icônes des badges), `story.ts` (phrase de l'histoire d'une chaîne, affichée par `panel/Story.tsx`), `format.ts`, `labels.ts`, `styles.css` |
 | `tools/` | Points d'entrée Node fins : `start.ts` ✓ (`npm start`), `ingest.ts` ✓, `verify.ts` ✓ (recalcul indépendant) |
-| `test/` | Tests Vitest ; fixtures **synthétiques** dans `test/fixtures/` ✓ (`backup.ts` construit des sauvegardes, `dataset.ts` des datasets, `ui.tsx` un état chargé et un rendu, `echarts-fake.ts` un ECharts factice ; D-24, D-25) ; composants sous happy-dom (D-49) ; figures de P2 : `time-figures.test.ts` (calculs) et `figures-ui.test.tsx` (composants) ; P4 : `fixtures/p4.ts` (dataset synthétique de quatre chaînes), `channels-videos.test.ts` (calculs) et `p4-ui.test.tsx` (pages) ; P5 : `fixtures/p5.ts` (historique synthétique construit visionnage par visionnage), `badges.test.ts` (badges à leurs seuils, histoire), `relationship.test.ts` (figures, chemins, tranches) et `p5-ui.test.tsx` (page, badges, réglages) ; P6 : `fixtures/p6.ts` (historique de quatre années, la première partielle, la dernière en cours), `year.test.ts` (années, mêmes jours, faits égaux à ceux des autres pages, mouvements) et `year-ui.test.tsx` (sommaire, page, navigation, clics) ; échappement des infobulles : `tooltips-ui.test.tsx` (D-73) |
+| `test/` | Tests Vitest ; fixtures **synthétiques** dans `test/fixtures/` ✓ (`backup.ts` construit des sauvegardes, `dataset.ts` des datasets, `ui.tsx` un état chargé et un rendu, `echarts-fake.ts` un ECharts factice ; D-24, D-25) ; composants sous happy-dom (D-49) ; figures de P2 : `time-figures.test.ts` (calculs) et `figures-ui.test.tsx` (composants) ; P4 : `fixtures/p4.ts` (dataset synthétique de quatre chaînes), `channels-videos.test.ts` (calculs) et `p4-ui.test.tsx` (pages) ; P5 : `fixtures/p5.ts` (historique synthétique construit visionnage par visionnage), `badges.test.ts` (badges à leurs seuils, histoire), `relationship.test.ts` (figures, chemins, tranches) et `p5-ui.test.tsx` (page, badges, réglages) ; P6 : `fixtures/p6.ts` (historique de quatre années, la première partielle, la dernière en cours), `year.test.ts` (années, mêmes jours, faits égaux à ceux des autres pages, mouvements) et `year-ui.test.tsx` (sommaire, page, navigation, clics) ; échappement des infobulles : `tooltips-ui.test.tsx` (D-73) ; P7 : `fixtures/data-api.ts` (réponses synthétiques de l'API et faux `fetch`, jamais le réseau), `data-api.test.ts` (client, erreurs, `.env`, cache, budget, préparation), `fixtures/p7.ts` (dataset synthétique avec son cache), `api-figures.test.ts` (calculs, tranches, URL, libellés) et `p7-ui.test.tsx` (pages, fiches, chapitre 6) ; garde-fous de la clé dans `repo-guards.test.ts` |
 
 ### 2.1 Préparation des données (`npm run ingest`, `npm start`)
 
@@ -92,10 +92,16 @@ Code (✓ : créé ; le reste arrive avec les phases) :
    précalculés (D-19).
 4. **Contrôler** et compter : doublons (D-30), vidéos disparues, visionnages sans heure, durées au-delà du
    plafond, références orphelines. Le rapport s'affiche en console et va dans le dataset (`report`).
-5. **Compléter** (P7) par la Data API, au travers du cache disque (§6.4) ; (P8) par l'heure d'un Takeout.
+5. **Compléter** (P7) par la Data API, au travers du cache disque (§6.4) : avec une clé dans `.env` et sans
+   `--no-api`, les vidéos (hors disparues, D-80) et chaînes absentes du cache, puis les catégories nouvelles, par
+   lots de 50, quatre appels à la fois, dans le budget du jour de quota (§5.3, D-78) ; le cache est écrit en
+   chemin, si bien qu'un arrêt garde ce qui est reçu. Les champs `api` du dataset se tirent ensuite du cache
+   seul (D-81). Sans clé, ou avec `--no-api`, le cache est lu et le rapport dit ce qui reste à demander, pour
+   combien d'unités. (P8) par l'heure d'un Takeout.
 6. **Écrire** `data/dataset.json` (fichier temporaire puis renommage) avec l'empreinte de ses sources : la
    sauvegarde, le cache, le Takeout et le code de préparation (SHA-256 de `src/core` hors `query/` et de
-   `src/ingest`). Si rien n'a changé, rien n'est réécrit ; `--force` refait tout (D-38).
+   `src/ingest`). Si rien n'a changé et que rien ne reste à demander, rien n'est réécrit, sans aucun appel ;
+   `--force` refait tout (D-38).
 7. `npm start` (`tools/start.ts`, D-47) enchaîne : préparation par `ingest()` si besoin, avec son rapport (et
    un message quand elle refait le dataset, environ 2 s) ; si elle échoue, l'ancien dataset s'il existe, en le
    disant, sinon arrêt sur le message ; build de l'interface par l'API de Vite si l'empreinte de ses sources a
@@ -146,6 +152,11 @@ Code (✓ : créé ; le reste arrive avec les phases) :
   choisir une année règle la période (`setFilters`, donc mesuré comme tout filtre) et ramène en haut. La page
   calcule les faits de l'année sur la sélection, et ceux des mêmes jours de l'année précédente sur une sélection
   de cette année-là avec les mêmes autres filtres ; la barre d'année reste en haut pendant le défilement.
+- Page et cartes de P7 (D-82 à D-84) : « Thèmes et langues » (`pages/Topics.tsx`) calcule une fois sur la
+  sélection la répartition par catégorie et par langue (au total et année par année) et par sujet ; « Les vidéos »
+  et « Les chaînes » gagnent leurs cartes de l'API, calculées sur les lignes déjà partagées de la page ; « Mon
+  année » gagne un chapitre 6. Chaque figure de l'API porte la note « chiffres actuels » avec sa couverture
+  (`ApiNote`) ; sans aucune réponse de l'API, une seule note dit comment en obtenir, à la place des figures.
 - Images : miniatures (`i.ytimg.com`) et logos (`avatarUrl` de la sauvegarde, `yt3.ggpht.com`) chargés depuis
   les serveurs d'images de YouTube, sans référent (`no-referrer` sur chaque image et, pour les logos qu'ECharts
   charge lui-même, dans `index.html`, D-54) ; liens vers youtube.com ouverts par moi. Aucune autre requête vers
@@ -198,6 +209,16 @@ dataset ─▶ temps regardé de chaque visionnage selon les réglages (méthode
   (chiffres clés, moyennes, lignes des chaînes, série quotidienne, jours records, découvertes, concentration),
   `yearTop`, `rankedChannels`, `ranksOf`, `topMoves` (nouvelle, de retour, rang de l'année d'avant), `topExits`,
   `leadingChannel`, `bestStart`, `monthsOf` (les mois de la timeline), `yearSummaries` (`query/year.ts`).
+- **Fonctions de P7** (D-82, D-83) : `prepareDataset` donne aussi, une fois par dataset, l'état de l'API de
+  chaque vidéo et chaîne (`videoApi`, `channelApi` : pas demandée, inconnue, trouvée), les vues, j'aime,
+  catégorie, langue et sujets des vidéos (`videoViews`, `videoLikes`, `videoCategory`, `videoLanguage`,
+  `videoTopicStart` et `videoTopics`), les abonnés et le catalogue des chaînes (`channelSubscribers`,
+  `channelHidden`, `channelVideoCount`) ; `apiCoverage` et `channelCoverage` (visionnages de vidéos ou de
+  chaînes trouvées, inconnues, pas encore demandées, disparues), `labelDistribution` (catégories ou langues, au
+  total et année × étiquette, en une passe), `rankedLabels`, `topicDistribution`, `viewRanking`, `gems`,
+  `finishedVideos`, `catalogue`, `mostExplored`, `channelsBySubscribers`, `apiDays` (`query/api.ts`) ;
+  `VIEW_CLASSES`, `SUBSCRIBER_CLASSES` (dont `HIDDEN_SUBSCRIBERS`), `viewClass`, `subscriberClass` et
+  `classSlice`, `distribution` gagnant les dimensions `views` et `subscribers` (`query/classes.ts`).
 - **Tranche** : un descripteur sérialisable, validé par `SliceSchema` : `{ kind: 'day', day: '2024-03-12' }`,
   `{ kind: 'week', monday }`, `{ kind: 'month', year, month }`, `{ kind: 'year', year }`,
   `{ kind: 'days', from, to }` (plage de jours, bornes incluses, D-51),
@@ -210,7 +231,13 @@ dataset ─▶ temps regardé de chaque visionnage selon les réglages (méthode
   `{ kind: 'discovered', from, to }` (chaînes découvertes entre deux jours, bornes incluses) (D-64), chaque borne
   numérique `null` possible ; `{ kind: 'badge', badge }` (les chaînes qui ont ce badge, D-66),
   `{ kind: 'lifespan', min, max }` (chaînes dont la relation a duré de `min` à `max` jours, bornes incluses,
-  D-71), `{ kind: 'path', how }` (chaînes découvertes de cette façon dans les séances de la sélection, D-69) :
+  D-71), `{ kind: 'path', how }` (chaînes découvertes de cette façon dans les séances de la sélection, D-69) ;
+  par la Data API (P7, D-82) : `{ kind: 'category', category }` (identifiant de la catégorie),
+  `{ kind: 'topic', topic }` (article de Wikipédia), `{ kind: 'language', language }` (langue principale,
+  `zxx` sans paroles), `{ kind: 'views', min, max }` (vues actuelles de la vidéo, bornes incluses),
+  `{ kind: 'subscribers', min, max }` (abonnés actuels de la chaîne, bornes incluses) et
+  `{ kind: 'hidden', what: 'subscribers' }` (chaînes aux abonnés masqués) : une vidéo ou une chaîne que l'API ne
+  décrit pas n'y entre jamais. Les tranches `badge`, `lifespan` et `path` :
   ces trois-là désignent tous les visionnages retenus des chaînes concernées et lisent les badges ou les
   chemins de l'état (`SliceContext` d'`applySlices`) ; sans eux, elles ne retiennent rien ; plusieurs se
   combinent (toutes doivent correspondre : une case de la carte heure × jour est `weekday` + `hour`). Produit
@@ -222,7 +249,8 @@ dataset ─▶ temps regardé de chaque visionnage selon les réglages (méthode
   figure et dans 02. Depuis P2, **aucune figure n'ignore la période** : le calendrier dessine une année entière
   mais grise les jours hors période ; seul le nombre de vidéos disparues ne suit que la période, les autres
   filtres les écartant toutes par construction (D-50). La rétrospective (P6) est la période : seule sa comparaison
-  lit l'année précédente, sur les mêmes jours (D-74, D-75).
+  lit l'année précédente, sur les mêmes jours (D-74, D-75). Les figures de la Data API (P7) suivent tous les
+  filtres : ce qui est actuel, ce sont les chiffres de chaque vidéo ou chaîne, pas la sélection (D-83).
 - **Cible de performance** : un changement de filtre recalcule et redessine la page affichée en **moins de
   200 ms** sur mon PC (mesure notée au journal par P1, puis tenue par chaque phase).
 
@@ -267,6 +295,14 @@ dataset ─▶ temps regardé de chaque visionnage selon les réglages (méthode
 | **Semaine ISO** | Du lundi au dimanche ; elle appartient à l'année de son jeudi et porte le numéro ISO 8601 (semaine 1 : celle du premier jeudi de l'année). Pas « semaine » de la timeline et tranche `week` (par son lundi) |
 | **Chiffres clés** | D'un ensemble de visionnages : vidéos vues (distinctes), visionnages, temps regardé, chaînes distinctes, période couverte (premier et dernier jour, étendue en jours, jours actifs : jours avec au moins un visionnage) ; au total et par année (D-39) |
 | **Filtres globaux** | Période, temps regardé minimal par visionnage, durée des vidéos (min–max ; un filtre actif écarte les vidéos de durée inconnue), vidéos disparues incluses ou non : s'appliquent à toutes les pages |
+| **Chiffres actuels** | Ce que la YouTube Data API dit d'une vidéo ou d'une chaîne le jour du relevé (vues, j'aime, abonnés, catalogue, catégorie, sujets, langue) : pas ce qu'ils étaient à l'époque des visionnages. Chaque figure qui en montre le dit, avec le jour du relevé (D-83) |
+| **Couverture de l'API** | Part des visionnages retenus dont la vidéo (ou la chaîne) est décrite par l'API ; le reste se dit : **inconnue de YouTube** (supprimée ou privée depuis, gardée telle dans le cache et jamais redemandée), **pas encore demandée** (budget atteint, ou sans clé), **disparue** (jamais demandée, D-80). Affichée quand elle n'est pas complète, en couleur sous 90 % |
+| **Catégorie** | La catégorie YouTube d'une vidéo (`categoryId`, une par vidéo, choisie par le créateur), nommée en français par l'API (D-82) |
+| **Sujets**, **grands thèmes** | Les articles de Wikipédia que YouTube associe à une vidéo ou une chaîne (`topicCategories`), libellés en français ; sept sont des **grands thèmes** (Musique, Jeux vidéo, Sport, Divertissement, Mode de vie, Société, Savoir), les autres des **sujets précis**. Un visionnage compte pour chacun des sujets de sa vidéo : les parts ne s'additionnent pas (D-82) |
+| **Langue** d'une vidéo | La langue parlée déclarée ou reconnue (`defaultAudioLanguage`), sinon celle du titre (`defaultLanguage`), réduite à la langue principale (`fr-CA` → `fr`) ; `zxx` : sans paroles (D-82) |
+| **Classes** de vues et d'abonnés | Par puissances de dix : vues de moins de 1 k à 100 M et plus, abonnés de moins de 1 k à 10 M et plus ; les abonnés **masqués** par la chaîne sont une classe à part (D-82) |
+| **Pépite** | Une vidéo de la sélection de moins de 10 000 vues aujourd'hui, vue au moins deux jours ou finie (barre ≥ 90 %) dans la sélection (D-83) |
+| **Part du catalogue** | Vidéos distinctes d'une chaîne vues dans la sélection ÷ ses vidéos publiques d'aujourd'hui (Shorts et directs compris) ; plus de 100 % quand elle en a retiré depuis (D-83) |
 | **Tranche** | Ce qu'un clic désigne dans une figure (un jour, une barre, une chaîne, une case, une heure, une séance) : §2.3 |
 
 ## 4. Journal des décisions
@@ -353,6 +389,14 @@ entre parenthèses).
 | D-74 | 09/12/2026 (P6) | **La rétrospective est la période** (proposition validée, mesurée sur mes données) : « Mon année » montre l'année de la période de la barre latérale quand c'est une année civile de l'historique ; choisir une année (flèches, années de la barre d'année, cartes du sommaire, année d'avant du tableau) règle la période de toutes les pages, avec sa pastille, et « Toutes » la remet à « Tout ». Toute autre période (tout, 12 derniers mois, plage, année hors de l'historique) montre le sommaire : une carte par année, l'année entière avec les autres filtres. Les autres filtres et les réglages du temps regardé s'appliquent comme partout ; les badges restent ceux de toute la relation (D-66) | Les chiffres d'une année sont ceux des autres pages pour cette période par construction, et le clic pour détailler et les fiches (D-44) restent justes sans exception ; une année propre à la page aurait demandé que le panneau et les fiches ignorent aussi la période (sinon, période 2022 et clic sur une chaîne de 2023 : liste vide) ; D-50 tient |
 | D-75 | 09/12/2026 (P6) | **Comparaison sur les mêmes jours** (proposition validée) : la rétrospective compare une année à la précédente sur leurs mêmes jours (§3), avec les mêmes autres filtres ; seule cette comparaison lit hors de la période. Première année : marquée (« depuis le … »), sans comparaison, « toutes les chaînes y sont découvertes » ; année en cours : marquée (« jusqu'au … »), comparée du 1er janvier au même jour de l'année d'avant. Évolution en pour cent (en différence pour les ⚡, en points pour une part), flèches ▲ ▼ = en couleur neutre | Mesuré sur mes données : pour deux années entières, année entière, mêmes jours et moyenne par jour donnent le même résultat ; pour une année partielle (l'année en cours, et l'année qui suit une première année partielle), l'année entière fausse nettement la comparaison ; regarder plus n'est ni bien ni mal (mesures dans `private/`) |
 | D-76 | 09/12/2026 (P6) | **Contenu et mise en page de la rétrospective** (maquette validée) : une page longue en cinq chapitres de cartes sous une barre d'année qui reste en haut. 1. Chiffres clés de la vue d'ensemble, jours actifs et moyenne par jour, chacun avec son évolution. 2. Les 10 premières chaînes (temps regardé ou vidéos, D-63), leurs badges, leur rang de l'année d'avant (▲ ▼ =), « nouvelle » (découverte dans l'année) ou « de retour » (pas vue l'année d'avant sur les mêmes jours) ; entrées et sorties du top 10, concentration (D-65), n° 1 des deux années. 3. Jours records de la vue d'ensemble, avec la chaîne la plus vue ce jour-là ; mois par mois (temps regardé, l'année d'avant en pâle sur les mêmes jours, non cliquable). 4. Découvertes (D-61) et part du temps de l'année sur elles, les 5 plus regardées, les ⚡ découverts dans l'année avec leur courbe (tuiles du mur de « Ma relation ») ou, sans ⚡, le plus beau départ (le plus de vidéos dans les premiers jours, D-71). 5. Tableau des deux années sur les mêmes jours. Sommaire : une carte par année (temps regardé et évolution, vidéos, chaînes, découvertes, mois, n° 1). Clic : la tranche de ce que l'élément désigne (année, chaîne et année, jour, mois, `discovered`, `badge` et `discovered`, 60 premiers jours d'un ⚡), ou l'année choisie (la période). Pas de diaporama | Un récit se lit de haut en bas ; tout vient des calculs des autres pages, d'où des chiffres égaux ; sur mes données, les dernières années n'ont aucun ⚡, d'où le plus beau départ à leur place |
+| D-77 | 09/12/2026 (P7) | **Clé de la Data API** (proposition validée) : la clé part dans l'en-tête `X-Goog-Api-Key`, jamais dans l'adresse d'un appel ; `.env` n'est lu que par `src/ingest/api-env.ts`, par `util.parseEnv`, sans rien mettre dans `process.env` ; une clé mal formée est ignorée sans être répétée ; avec `--no-api`, `.env` n'est pas lu ; un `.env.example` vide est commité | Aucune URL, aucun journal ni message ne peut la contenir, et ni Vite ni un processus enfant ne la voient ; un test vérifie qu'aucun autre fichier ne lit `.env` |
+| D-78 | 09/12/2026 (P7) | **Budget et moment des appels** (proposition validée) : 1 unité par appel `list` de 50 identifiants au plus, échecs et nouvelles tentatives compris ; **2 000 unités par jour de quota** (minuit, heure du Pacifique), réglable par `YOUTUBE_API_BUDGET` de 1 à 5 000 (la moitié du quota) ; unités du jour dans `quota.json`. `npm run ingest` et `npm start` demandent, avec une clé, les seuls identifiants absents du cache ; `--no-api` n'appelle rien (le cache est lu ; le rapport dit ce qui reste à demander et pour combien d'unités). Arrêt propre au budget, sur `quotaExceeded` (plus aucun appel ce jour de quota) ou sur une clé refusée ; trois nouvelles tentatives pour une erreur passagère ; le cache garde ce qui est reçu. Les sessions Claude lancent toujours `--no-api`, sauf mon accord | Le premier enrichissement tient en un lancement, avec une large marge, même si la clé partage le quota de l'extension ; ensuite quelques unités par jour, sans commande à penser à lancer |
+| D-79 | 09/12/2026 (P7) | **Cache allégé** (proposition validée) : chaque élément est gardé tel que l'API le donne, validé par un schéma souple, sans la description, les miniatures ni les traductions ; entrées triées par identifiant | Des textes que rien ne lit ; une empreinte stable et une lecture rapide |
+| D-80 | 09/12/2026 (P7) | **Vidéos disparues jamais demandées** (proposition validée) : la sauvegarde les marque déjà indisponibles ; une vidéo ou une chaîne que l'API ne connaît plus est gardée `found: false` dans le cache, jamais redemandée | Des unités pour une réponse connue d'avance |
+| D-81 | 09/12/2026 (P7) | **Dataset version 2** (proposition validée) : un champ `api` par vidéo et par chaîne, les tables `categories` et `topics`, `report.api` et `sources.apiCache` (§6.2) ; l'API ne remplit aucun champ venu de la sauvegarde ; un dataset de version 1 est refusé (« relancer npm run ingest ») | Hors des vidéos disparues, la sauvegarde n'a aucun champ vide que l'API compléterait (mesuré) ; `npm run verify` reste comparable à la sauvegarde brute |
+| D-82 | 09/12/2026 (P7) | **Définitions de l'API** (propositions validées) : langue, catégorie, sujets et grands thèmes, classes de vues et d'abonnés, abonnés masqués à part (§3) ; tranches `category`, `topic`, `language`, `views`, `subscribers`, `hidden` (§2.3) | Ce que l'API donne vraiment ; un abonné masqué n'est pas une petite chaîne ; une vidéo à plusieurs sujets compte pour chacun |
+| D-83 | 09/12/2026 (P7) | **Pépites, catalogue, chiffres actuels** (propositions validées) : pépites, part du catalogue (§3) affichée « > 100 % » au-delà, chaînes les plus explorées parmi celles d'au moins 10 vidéos aujourd'hui, les 20 pépites aux moins de vues ; toute figure de l'API dit « chiffres actuels de YouTube, relevés le …, pas ceux de l'époque » et sa couverture quand elle n'est pas complète ; sans aucune réponse de l'API, une seule note remplace ses figures | Un chiffre d'aujourd'hui sur une vidéo vue il y a des années se lit mal sans le dire |
+| D-84 | 09/12/2026 (P7) | **Chapitre 6 de la rétrospective** (point ouvert de P6, proposition validée) : « Thèmes et langues de l'année », les 5 premières catégories et les 3 premières langues par temps regardé, et leur évolution en points sur les mêmes jours de l'année d'avant (D-75) ; clic : `category` ou `language` + `year` | La page « Thèmes et langues » suit déjà la période ; le chapitre en donne l'essentiel dans l'histoire de l'année |
 
 ## 5. Garde-fous
 
@@ -371,10 +415,13 @@ entre parenthèses).
 
 ### 5.2 Clé de la YouTube Data API
 
-- Dans `.env` (`YOUTUBE_API_KEY=…`), ignoré par git ; un `.env.example` vide peut être commité (P7).
-- Lue par Node seulement ; jamais une variable `VITE_*` (Vite n'expose que celles-là au navigateur).
-- Jamais écrite dans le dataset, le cache, un rapport, un message d'erreur (l'URL d'appel est nettoyée avant
-  tout journal), ni recopiée dans la conversation.
+- Dans `.env` (`YOUTUBE_API_KEY=…`), ignoré par git ; `.env.example`, vide, est commité (test).
+- Lue par Node seulement, par `src/ingest/api-env.ts` et `util.parseEnv`, sans passer par `process.env` ;
+  jamais une variable `VITE_*` (Vite n'expose que celles-là au navigateur) ; aucun autre fichier de `src/` ne
+  lit `.env` ni ne nomme la clé hors de la préparation (test). Avec `--no-api`, `.env` n'est pas lu (D-77).
+- Envoyée dans l'en-tête `X-Goog-Api-Key`, jamais dans l'adresse ; jamais écrite dans le dataset, le cache, un
+  rapport ni un message d'erreur (les messages de l'API ne sont pas répétés ; test sur une fausse clé), ni
+  recopiée dans la conversation. Les sessions ne lisent ni n'affichent `.env`.
 - Clé d'API simple, sans OAuth : les appels sont en **lecture seule** et ne touchent pas mon compte. Méthodes
   admises : `videos.list`, `channels.list`, `videoCategories.list` ; toute autre est refusée par le client.
 - Conseil du README (P7) : restreindre la clé à la YouTube Data API v3 dans la console Google Cloud.
@@ -386,9 +433,13 @@ entre parenthèses).
 - Chaque vidéo et chaque chaîne est demandée **une seule fois** : la réponse, ou son absence (vidéo supprimée),
   est gardée dans le cache (§6.4). Pas de rafraîchissement automatique ; un rafraîchissement explicite (par âge)
   pourra venir plus tard, avec son propre budget.
-- Budget par jour de quota, réglable, avec une valeur par défaut prudente (P7 la fixe, au plus la moitié du
-  quota) ; unités dépensées comptées dans le cache ; arrêt propre sur `quotaExceeded` ou clé refusée, en gardant
-  ce qui est déjà en cache.
+- Budget par jour de quota : **2 000 unités** par défaut, `YOUTUBE_API_BUDGET` dans `.env` de 1 à 5 000 (la
+  moitié du quota) ; unités dépensées comptées dans `data/api-cache/quota.json`, échecs et nouvelles tentatives
+  compris ; arrêt propre au budget, sur `quotaExceeded` (plus aucun appel ce jour de quota) ou sur une clé
+  refusée, en gardant ce qui est déjà en cache (D-78).
+- Appels : par `npm run ingest` et `npm start`, pour les seuls identifiants absents du cache, jamais pour une
+  vidéo disparue (D-80) ; `--no-api` les empêche, et les sessions Claude s'en servent toujours, sauf mon accord.
+  Le rapport de la préparation dit les unités dépensées, ou ce qui reste à demander et pour combien d'unités.
 - **Aucune session ne lance un appel qui dépense du quota sans mon accord** ; les tests utilisent des réponses
   enregistrées synthétiques, jamais le réseau.
 
@@ -436,7 +487,7 @@ UTF-8 compressé en gzip :
   `null`, sans être interprété (pas de `SettingsSchema`).
 - Sens des champs (sources des visionnages, barre, sortes, disponibilité) : 04-SOURCES.
 
-### 6.2 Dataset (`data/dataset.json`) — version 1, fixée par P0 (D-37)
+### 6.2 Dataset (`data/dataset.json`) — version 2 (P7, D-81) ; version 1 fixée par P0 (D-37)
 
 Écrit par la préparation, lu par l'interface (et les outils de contrôle). Code : `src/core/dataset.ts` (schéma
 zod strict `DatasetSchema`, le même pour l'écriture et la lecture ; `parseDataset`, `decodeDataset`). Un JSON
@@ -444,11 +495,11 @@ compact, UTF-8 :
 
 ```text
 {
-  "format": "yohida-dataset", "version": 1,
+  "format": "yohida-dataset", "version": 2,
   "createdAt": "<instant ISO>", "timeZone": "Europe/Paris",
   "sources": {                                    empreintes : la préparation ne réécrit rien si elles n'ont pas changé
     "backup": { "file": "<nom>", "createdAt": "<instant ISO>", "formatVersion": 1 | 2, "sha256": "<hex>" },
-    "apiCache": null,                             P7 : { "sha256" } | null
+    "apiCache": { "sha256" } | null,              empreinte des fichiers du cache de la Data API (§6.4) ; null sans cache
     "takeout": null,                              P8 : { "sha256" } | null
     "builder": "<SHA-256 du code de préparation : src/core hors query/, src/ingest>"
   },
@@ -459,13 +510,17 @@ compact, UTF-8 :
     "duplicateViewings",                          visionnages qui n'existent que par un tel jour (comptés deux fois)
     "goneVideos", "goneViewings", "overCap",      overCap : visionnages d'une vidéo de plus de 3 h
     "orphans": { "videosWithoutViewing", "channelsWithoutVideo", "readingsBeforeViewing",
-                 "observationsWithoutValue" }
+                 "observationsWithoutValue" },
+    "api": { "videos" | "channels" | "categories": { "found", "missing", "pending" },
+             "fetchedFrom", "fetchedTo": "AAAA-MM-JJ" | null }      jours locaux du plus ancien et du plus récent relevé
   },
-  "channels": [ { "id", "name": string | null, "avatarUrl": string | null } ],          triées par id
+  "categories": [ { "id": "<categoryId>", "name": string | null } ],                     triées par id (P7)
+  "topics":     [ { "id": "<article de Wikipédia>", "label": "<libellé>", "broad": bool } ],   triés par id (P7)
+  "channels": [ { "id", "name": string | null, "avatarUrl": string | null, "api": … } ],  triées par id
   "videos":   [ { "id", "title": string | null, "channel": <indice> | null, "durationS": number | null,
                   "publishedAt": <instant ISO> | null, "publishedDay": "AAAA-MM-JJ" | null,
                   "publishedDayNum": n | null, "kind": "video" | "live" | "music" | "unknown",
-                  "gone": bool, "lastBar": <0–100> | null } ],                              triées par id
+                  "gone": bool, "lastBar": <0–100> | null, "api": … } ],                    triées par id
   "viewings": [ { "video": <indice>, "day": "AAAA-MM-JJ", "dayNum": <jours depuis 1970-01-01>,
                   "year", "month": 1–12, "weekday": 0 (lundi) – 6 (dimanche),
                   "at": "<instant ISO de la première ouverture exacte>" | null,
@@ -475,6 +530,13 @@ compact, UTF-8 :
 }
 ```
 
+- `api` (P7, D-81) : `null` quand l'API n'a pas été demandée (vidéo disparue, D-80, ou pas encore) ;
+  `{ "found": false, "fetchedDay" }` quand elle ne connaît pas (plus) l'identifiant ; sinon, pour une vidéo,
+  `{ "found": true, "fetchedDay", "views", "likes" (null : masqués), "category" (indice dans `categories`) | null,
+  "topics" (indices croissants dans `topics`), "language" ("fr", "en", "zxx"…) | null }` ; pour une chaîne,
+  `{ "found": true, "fetchedDay", "subscribers" (arrondis par YouTube ; null : masqués ou inconnus),
+  "hiddenSubscribers", "videoCount", "views", "topics", "country" (ISO 3166-1) | null }`. Ce sont des chiffres
+  **actuels** (D-83) ; aucun champ venu de la sauvegarde n'est rempli par l'API.
 - Références par **indice** dans les tableaux (compact, rapide) ; les identifiants YouTube restent dans `videos`
   et `channels` pour les liens et les tranches.
 - Seules les vidéos vues au moins une fois et leurs chaînes y sont (D-34). Un visionnage par vidéo et jour local
@@ -524,15 +586,24 @@ compact, UTF-8 :
 | `retention` | `finishedMin` (1–100), `abandonedMax` (0–99, < `finishedMin`), `minBars` (1–1 000) | 90, 35, 10 |
 | `badges` | `heartMetric` (`watched`, `videos`), `heartTop` (1–100) ; `windowDays` (fenêtre du départ et du retour, 1–365) ; `crushVideos`, `crushShare` (%) ; `lastingYears`, `loyalYears` ; `marathonVideos` ; `comebackBefore`, `comebackGapDays`, `comebackVideos` ; `neglectedVideos`, `neglectedDays` ; `freshViewings`, `freshShare` (%), `freshDays` (0–365) ; `catchUpShare` (%), `catchUpAgeDays` — entiers, les parts de 1 à 100 | `watched`, 10 ; 30 ; 10, 40 ; 3, 5 ; 10 ; 5, 365, 5 ; 30, 365 ; 10, 50, 2 ; 60, 365 |
 
-### 6.4 Cache de la Data API (`data/api-cache/`) — proposé, fixé par P7
+### 6.4 Cache de la Data API (`data/api-cache/`) — version 1, fixée par P7 (D-79)
 
-- Un fichier par sorte (`videos`, `channels`, `categories`) : identifiant → `{ fetchedAt, found, item }`, où
-  `item` est l'élément brut de la réponse validé par un schéma souple (zod `looseObject`) ; `found: false` pour
-  un identifiant que l'API ne connaît plus (jamais redemandé).
+Écrit et lu par la préparation seulement (`src/ingest/api-cache.ts`), validé par zod à la lecture, écrit de
+façon atomique, jamais commité.
+
+- Un fichier par sorte : `videos.json`, `channels.json`, `categories.json`, chacun
+  `{ "format": "yohida-api-cache", "version": 1, "kind", "entries": { "<id>": entrée } }`, entrées triées par
+  identifiant. Entrée : `{ "fetchedAt": "<instant ISO>", "found": true, "item": … }`, où `item` est l'élément de
+  la réponse validé par un schéma souple (zod `looseObject`), sans `description`, `thumbnails` ni
+  `localized` du `snippet` ; ou `{ "fetchedAt", "found": false }` pour un identifiant que l'API ne connaît pas
+  (plus), jamais redemandé.
 - Parties demandées une fois pour toutes (le coût ne dépend pas des parties) : vidéos `snippet`,
-  `contentDetails`, `statistics`, `topicDetails` ; chaînes `snippet`, `statistics`, `topicDetails`.
-- `quota.json` : jour de quota (heure du Pacifique) et unités dépensées.
-- Jamais la clé, jamais une URL qui la contient.
+  `contentDetails`, `statistics`, `topicDetails` ; chaînes `snippet`, `statistics`, `topicDetails` ;
+  catégories `snippet`, en français (`hl=fr`).
+- `quota.json` : `{ "format": "yohida-api-quota", "version": 1, "day": "<jour de quota, heure de Los Angeles>",
+  "units", "exhausted" }` : unités dépensées par YT-HD ce jour de quota, et si l'API a dit le quota épuisé.
+- Empreinte : SHA-256 des trois fichiers de données (pas de `quota.json`), dans `sources.apiCache` du dataset.
+- Jamais la clé, jamais une URL.
 
 ### 6.5 Export Takeout (P8)
 

@@ -1,7 +1,7 @@
 /**
- * Cards of a channel and of a video, backup part (docs/05-CATALOGUE.md §2; "part du catalogue" and "vues
- * globales" arrive with the Data API in P7). Like every figure, they follow the global filters (D-44), except
- * the story of a channel at the head of its card, which tells its whole relationship (D-70).
+ * Cards of a channel and of a video (docs/05-CATALOGUE.md §2), with what the Data API says of them (P7: share of
+ * the catalogue, views, ApiFacts.tsx). Like every figure, they follow the global filters (D-44), except the story
+ * of a channel at the head of its card, which tells its whole relationship (D-70).
  * Completion and progression: the bars of the viewings (D-42).
  */
 import { useMemo } from 'preact/hooks';
@@ -20,6 +20,7 @@ import {
 import { VideoList } from '../lists/Lists.tsx';
 import { Avatar, BarMeter, channelUrl, Thumb, videoUrl, YouTubeLink } from '../lists/media.tsx';
 import { useAppState, useData } from '../state/context.ts';
+import { ChannelApiFacts, VideoApiFacts } from './ApiFacts.tsx';
 import { StoryBlock } from './Story.tsx';
 
 function FiltersNote() {
@@ -105,8 +106,7 @@ export function ChannelCard(props: { channelId: string }) {
             <dd>
               <span class="num">{formatDayNum(row.lastDayNum)}</span> · {videoLink(row.lastVideo)}
             </dd>
-            <dt>Part du catalogue</dt>
-            <dd class="muted">arrive en P7 (YouTube Data API)</dd>
+            <ChannelApiFacts channel={channel} seen={row.videos} />
           </dl>
           <div class="tabs" role="tablist">
             <button type="button" role="tab" aria-selected="true">
@@ -193,8 +193,7 @@ export function VideoCard(props: { videoId: string }) {
             </>
           )}
         </dd>
-        <dt>Vues globales</dt>
-        <dd class="muted">arrive en P7 (YouTube Data API)</dd>
+        <VideoApiFacts video={video} />
       </dl>
       <div class="card flush">
         <h3>Mes visionnages ({formatNumber(viewings.length)})</h3>

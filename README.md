@@ -7,17 +7,16 @@ Il lit la sauvegarde quotidienne de mon extension YT-Historian, en prépare un j
 l'affiche dans une page servie sur `localhost`. Rien ne quitte la machine, hormis les images de YouTube
 (miniatures, logos) et, si je le veux, quelques appels en lecture seule à la YouTube Data API.
 
-> **En construction.** La préparation des données, leur vérification (P0) et la coquille de l'interface (P1 :
-> réglages et filtres, listes, fiches, clic pour détailler, chiffres clés) sont en place ; les figures arrivent
-> phase par phase ([docs/02-PHASES.md](docs/02-PHASES.md)). L'ancien prototype React de ce dépôt est conservé à
-> l'étiquette `v0-prototype`.
+> **En construction.** Toutes les pages sont en place, la YouTube Data API comprise (P0 à P7) ; reste l'import
+> facultatif d'un Takeout ([docs/02-PHASES.md](docs/02-PHASES.md)). L'ancien prototype React de ce dépôt est
+> conservé à l'étiquette `v0-prototype`.
 
 ## Prérequis
 
 - Windows et Chrome.
 - Node.js 26 ou plus (`.nvmrc`).
 - Les sauvegardes de YT-Historian dans `Téléchargements\YT-Historian\` (sauvegarde automatique de l'extension).
-- Facultatif, plus tard (P7) : une clé de la YouTube Data API dans un fichier `.env`.
+- Facultatif : une clé de la YouTube Data API dans un fichier `.env` (voir « La YouTube Data API »).
 
 ## Installation
 
@@ -41,8 +40,8 @@ Ouvre le tableau de bord dans Chrome, en enchaînant :
 4. l'ouverture de la page dans Chrome (le navigateur par défaut si Chrome est introuvable).
 
 `Ctrl+C` arrête le serveur. Au second lancement, sans nouvelle sauvegarde, il n'y a ni préparation ni build.
-Options : `npm start -- --backup <fichier>`, `-- --force` (tout refaire), `-- --no-open` (ne pas ouvrir Chrome),
-`-- --port <n>`.
+Options : `npm start -- --backup <fichier>`, `-- --force` (tout refaire), `-- --no-api` (aucun appel à la Data
+API), `-- --no-open` (ne pas ouvrir Chrome), `-- --port <n>`.
 
 Dans le tableau de bord :
 
@@ -61,8 +60,10 @@ Dans le tableau de bord :
   visionnages l'heure est connue, et préviennent en dessous de 90 % ;
 - **Les chaînes** montre combien de chaînes ont au moins n vidéos, celles suivies depuis le plus longtemps, la
   plus regardée de chaque année, les découvertes, la rétention (chaînes finies ou abandonnées, seuils réglables)
-  et la concentration ; **Les vidéos**, les plus revues, les extrêmes (la plus longue sous le plafond), la durée
-  et l'âge des vidéos regardées et la complétion des visionnages. À égalité, chaque figure dit ce qui départage.
+  et la concentration, puis, par la Data API, les petites et grandes chaînes (abonnés) et les chaînes les plus
+  explorées (part de leur catalogue vue) ; **Les vidéos**, les plus revues, les extrêmes (la plus longue sous le
+  plafond), la durée et l'âge des vidéos regardées et la complétion des visionnages, puis les plus et les moins
+  vues sur YouTube, les vues des vidéos regardées et les pépites. À égalité, chaque figure dit ce qui départage.
   Les deux pages finissent par la liste complète, triable par chaque colonne, avec recherche et filtre
   « exactement / au moins / au plus n » (et, pour les chaînes, « ayant tel badge ») ; la recherche du haut
   cherche une vidéo ou une chaîne par son nom ;
@@ -71,11 +72,14 @@ Dans le tableau de bord :
   pourquoi), le mur des coups de foudre, fidélité ou passade, les ères, les anciennes et nouvelles amours, la
   durée de vie des relations et comment je découvre les chaînes. Les badges apparaissent aussi partout où une
   chaîne apparaît, et la fiche d'une chaîne commence par son histoire ;
-- **Mon année** raconte une année civile en cinq chapitres : chiffres clés, chaînes de l'année (et leur rang
+- **Mon année** raconte une année civile en six chapitres : chiffres clés, chaînes de l'année (et leur rang
   l'année d'avant), jour record et mois par mois, découvertes et coups de foudre, comparaison à l'année d'avant
-  sur les mêmes jours (l'année en cours jusqu'au jour de la sauvegarde). L'année montrée est la **période** de la
+  sur les mêmes jours (l'année en cours jusqu'au jour de la sauvegarde), thèmes et langues de l'année. L'année montrée est la **période** de la
   barre latérale : choisir une année (flèches, années du haut, cartes du sommaire) règle la période de toutes les
   pages, « Toutes » la remet à « Tout » et montre le sommaire des années ;
+- **Thèmes et langues** répartit le temps regardé par catégorie YouTube, par sujet (grands thèmes et sujets
+  précis) et par langue, au total et année par année. Comme toutes les figures de la Data API, elle dit que ses
+  chiffres sont ceux d'aujourd'hui, pas ceux de l'époque, et pour quelle part des visionnages l'API répond ;
 - l'adresse de la page (fragment après `#`) garde la page et le panneau ouverts : Précédent et F5 les
   retrouvent.
 
@@ -87,10 +91,35 @@ npm run ingest
 
 Lit la plus récente des sauvegardes de `Téléchargements\YT-Historian\` (d'après la date écrite dedans, pas son
 nom), la valide, en tire `data/dataset.json` et affiche un rapport de contrôle (doublons, vidéos disparues,
-visionnages sans heure…). Si ni la sauvegarde ni le code n'ont changé, rien n'est réécrit.
+visionnages sans heure…). Avec une clé de la Data API, elle demande d'abord les vidéos et chaînes nouvelles (voir
+ci-dessous). Si ni la sauvegarde, ni le cache de l'API, ni le code n'ont changé, rien n'est réécrit.
 
 - `npm run ingest -- --backup <fichier>` : lire une autre sauvegarde.
 - `npm run ingest -- --force` : tout refaire.
+- `npm run ingest -- --no-api` : aucun appel à la Data API (le cache est lu ; le rapport dit ce qui reste à
+  demander et pour combien d'unités).
+
+## La YouTube Data API (facultatif)
+
+Elle ajoute ce que la sauvegarde n'a pas : vues et j'aime des vidéos, abonnés et catalogue des chaînes,
+catégories, sujets et langues. Sans clé, tout le reste marche ; les pages le disent.
+
+1. Dans la [console Google Cloud](https://console.cloud.google.com/), choisir ou créer un projet, activer la
+   **YouTube Data API v3**, puis créer une **clé API** (Identifiants → Créer des identifiants → Clé API).
+2. **Restreindre la clé** : restrictions d'API → « YouTube Data API v3 » seulement. Aucune restriction
+   d'application (la clé sert depuis Node, pas depuis une page ni une adresse fixe).
+3. Copier `.env.example` en `.env` (ignoré par git) et mettre la clé après `YOUTUBE_API_KEY=`. Ne jamais la
+   coller ailleurs : ni dans le code, ni dans un message.
+4. Lancer `npm run ingest` (ou `npm start`) : la préparation demande une fois chaque vidéo et chaîne, et garde
+   les réponses dans `data/api-cache/`. Le premier enrichissement d'un gros historique coûte quelques centaines
+   d'unités ; ensuite, seules les vidéos et chaînes nouvelles sont demandées, quelques unités par jour.
+
+Un appel coûte 1 unité pour 50 vidéos ou chaînes au plus ; un projet Google Cloud a 10 000 unités par jour,
+remises à zéro à minuit, heure du Pacifique (9 h à Paris). YoHiDa s'arrête au **budget** de 2 000 unités par jour
+de quota, réglable par `YOUTUBE_API_BUDGET=` dans `.env` (de 1 à 5 000), et note les unités dépensées dans
+`data/api-cache/quota.json`. Les appels sont en lecture seule (pas de connexion à un compte). Une vidéo
+supprimée ou disparue n'est jamais redemandée. Les chiffres ne sont pas rafraîchis : ce sont ceux du jour où
+chaque vidéo a été demandée, et les figures le disent.
 
 Vérifier les chiffres clés par une autre voie :
 
@@ -118,6 +147,10 @@ nul ». `-- --details` affiche aussi les chiffres.
   invalide » : lancer la commande qu'elle indique (`npm run ingest`, ou `npm run ingest -- --force`), puis
   recharger la page (F5).
 - « Serveur local injoignable » : la fenêtre de `npm start` a été fermée ; le relancer.
+- « Clé d'API invalide » ou « n'a pas la forme d'une clé » : vérifier `YOUTUBE_API_KEY` dans `.env`, et que la
+  YouTube Data API v3 est activée dans le projet de la clé. Rien n'est perdu : ce qui est déjà en cache reste.
+- « Budget du jour atteint » ou « quota épuisé » : la suite viendra au prochain lancement après minuit, heure du
+  Pacifique ; en attendant, les figures disent quelle part des visionnages l'API couvre.
 - Des chiffres inattendus : regarder les pastilles de la barre latérale (un filtre ou un réglage oublié) ; « Tout
   retirer » revient aux réglages par défaut.
 - La durée de chaque changement de réglage s'affiche dans la console de Chrome (F12), en messages de débogage

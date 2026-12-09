@@ -1,25 +1,28 @@
 /**
- * `npm start [-- --backup <file>] [--force] [--no-open] [--port <n>]` (docs/01-ARCHITECTURE.md §2.1 step 7,
- * D-15): prepares data/dataset.json when a source changed, builds the interface when its sources changed, serves
- * `dist/` and the dataset on localhost, and opens the page in Chrome. Stops with Ctrl+C.
+ * `npm start [-- --backup <file>] [--force] [--no-api] [--no-open] [--port <n>]` (docs/01-ARCHITECTURE.md §2.1
+ * step 7, D-15): prepares data/dataset.json when a source changed (with the Data API for the ids its cache does
+ * not know, unless `--no-api`, D-78), builds the interface when its sources changed, serves `dist/` and the
+ * dataset on localhost, and opens the page in Chrome. Stops with Ctrl+C.
  */
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { build, preview } from 'vite';
+import { NO_API_ENV, readApiEnv } from '../src/ingest/api-env.ts';
 import { defaultBackupFolder } from '../src/ingest/backup-file.ts';
 import { ingest } from '../src/ingest/ingest.ts';
 import { interfaceFingerprint, needsBuild, saveFingerprint } from '../src/serve/build-fingerprint.ts';
 import { openInChrome } from '../src/serve/chrome.ts';
 import { prepareData } from '../src/serve/prepare-data.ts';
-import { DATASET_PATH } from './ingest.ts';
+import { apiCallsLine, DATASET_PATH, ENV_PATH } from './ingest.ts';
 
 const ROOT = join(import.meta.dirname, '..');
 const DEFAULT_PORT = 4173;
 
-const USAGE = `Usage : npm start [-- --backup <fichier>] [--force] [--no-open] [--port <n>]
+const USAGE = `Usage : npm start [-- --backup <fichier>] [--force] [--no-api] [--no-open] [--port <n>]
   --backup <fichier>  prépare depuis cette sauvegarde au lieu de la plus récente de ${defaultBackupFolder()}
   --force             refait le dataset et le build même si rien n'a changé
+  --no-api            n'appelle pas la Data API (le cache est lu)
   --no-open           n'ouvre pas Chrome (l'adresse est affichée)
   --port <n>          port local (${DEFAULT_PORT} par défaut ; le suivant s'il est pris)`;
 
@@ -32,6 +35,7 @@ async function main() {
     options: {
       backup: { type: 'string' },
       force: { type: 'boolean', default: false },
+      api: { type: 'boolean', default: true },
       open: { type: 'boolean', default: true },
       port: { type: 'string' },
       help: { type: 'boolean', short: 'h', default: false },
@@ -48,7 +52,10 @@ async function main() {
     return;
   }
 
-  // 1. Data: the preparation of P0, or the dataset already there if it fails.
+  // 1. Data: the preparation, or the dataset already there if it fails.
+  // With --no-api, .env is not even read.
+  const env = values.api ? readApiEnv(ENV_PATH) : NO_API_ENV;
+  for (const problem of env.problems) log(`.env : ${problem}`);
   const outcome = await prepareData({
     runIngest: (onRebuild) =>
       ingest({
@@ -56,7 +63,9 @@ async function main() {
         backupFile: values.backup,
         datasetPath: DATASET_PATH,
         force: values.force,
+        api: { key: env.key, budget: env.budget, calls: values.api },
         onRebuild,
+        onApiCalls: (plan) => log(apiCallsLine(plan)),
       }),
     datasetTime: () => {
       try {

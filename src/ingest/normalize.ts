@@ -25,11 +25,16 @@ import { attributeBars, observationValue, type Reading } from './bar.ts';
 /** Exact openings of two different sources this close are one opening seen twice (YT-Historian rule 6). */
 export const SAME_OPENING_MS = 3_600_000;
 
+/** A channel, a video and the report as the backup gives them: the Data API adds the rest (api-fields.ts). */
+export type BackupChannel = Omit<DatasetChannel, 'api'>;
+export type BackupVideo = Omit<DatasetVideo, 'api'>;
+export type BackupReport = Omit<DatasetReport, 'api'>;
+
 export type NormalizedData = {
-  channels: DatasetChannel[];
-  videos: DatasetVideo[];
+  channels: BackupChannel[];
+  videos: BackupVideo[];
   viewings: DatasetViewing[];
-  report: DatasetReport;
+  report: BackupReport;
 };
 
 type ViewingDraft = {
@@ -128,7 +133,7 @@ export function normalizeBackup(data: BackupData, timeZone: string): NormalizedD
       fallbackNames.set(video.channelId, video.channelName);
     }
   }
-  const channels: DatasetChannel[] = keptChannelIds.map((id) => {
+  const channels: BackupChannel[] = keptChannelIds.map((id) => {
     const row = channelRows.get(id);
     return {
       id,
@@ -139,7 +144,7 @@ export function normalizeBackup(data: BackupData, timeZone: string): NormalizedD
 
   const covered = new Set(exportCoveredSyncDays(data.watchEvents, timeZone).map((event) => event.id));
 
-  const videos: DatasetVideo[] = [];
+  const videos: BackupVideo[] = [];
   const viewingRows: { viewing: DatasetViewing; ms: number }[] = [];
   let readingsBeforeViewing = 0;
   let mergedOpenings = 0;
@@ -215,7 +220,7 @@ export function normalizeBackup(data: BackupData, timeZone: string): NormalizedD
   );
   const viewings = viewingRows.map((row) => row.viewing);
 
-  const report: DatasetReport = {
+  const report: BackupReport = {
     rows: {
       channels: data.channels.length,
       videos: data.videos.length,

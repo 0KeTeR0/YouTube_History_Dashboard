@@ -5,6 +5,7 @@
  * pages "Les vidéos" and "Les chaînes", the drill-down panel and the cards.
  */
 import { useCallback, useMemo, useState } from 'preact/hooks';
+import type { DatasetChannel, DatasetVideo } from '../../core/dataset.ts';
 import {
   type BadgeId,
   type ChannelRow,
@@ -15,7 +16,14 @@ import {
   videoRows,
 } from '../../core/query/index.ts';
 import { BadgeIcons, badgeOptions } from '../badges.tsx';
-import { formatClock, formatDay, formatDayNum, formatNumber, formatWatched } from '../format.ts';
+import {
+  formatClock,
+  formatCompact,
+  formatDay,
+  formatDayNum,
+  formatNumber,
+  formatWatched,
+} from '../format.ts';
 import { useAppState, useData } from '../state/context.ts';
 import { Avatar, BarMeter, channelUrl, Thumb, videoUrl, YouTubeLink } from './media.tsx';
 import { queryMatcher } from './search.ts';
@@ -121,6 +129,24 @@ function Toolbar(props: {
 
 const videoCount = (row: VideoRow) => row.viewings;
 const channelCount = (row: ChannelRow) => row.videos;
+
+/** Current views of a video (Data API), null when unknown. */
+const viewsOf = (video: DatasetVideo) => (video.api?.found === true ? video.api.views : null);
+/** Current subscribers of a channel, null when unknown or hidden. */
+const subscribersOf = (channel: DatasetChannel) =>
+  channel.api?.found === true ? channel.api.subscribers : null;
+/** Videos of its catalogue today, null when unknown or zero. */
+const catalogueOf = (channel: DatasetChannel) => {
+  const total = channel.api?.found === true ? channel.api.videoCount : null;
+  return total === null || total <= 0 ? null : total;
+};
+
+/** "12 %", "100 %", "> 100 %" (more than its catalogue today, D-83). */
+export function catalogueShareText(seen: number, total: number): string {
+  if (seen > total) return '> 100 %';
+  const share = (seen / total) * 100;
+  return `${share < 1 && share > 0 ? '< 1' : formatNumber(Math.round(share))} %`;
+}
 
 /** Rows kept by the search and the count filter, then sorted. */
 function useVisibleRows<R>(
@@ -271,6 +297,23 @@ export function VideoList(props: ListProps & { rows?: VideoRow[] }) {
         render: (row) => {
           const day = video(row).publishedDay;
           return <span class="num">{day === null ? '—' : formatDay(day)}</span>;
+        },
+      },
+      {
+        id: 'views',
+        label: 'Vues',
+        width: '64px',
+        align: 'end',
+        firstDir: 'desc',
+        full: true,
+        sortKey: (row) => viewsOf(video(row)),
+        render: (row) => {
+          const views = viewsOf(video(row));
+          return (
+            <span class="num" title="Vues sur YouTube aujourd'hui (Data API), pas à l'époque">
+              {views === null ? '—' : formatCompact(views)}
+            </span>
+          );
         },
       },
     ];
@@ -424,6 +467,52 @@ export function ChannelList(props: ListProps & { rows?: ChannelRow[] }) {
         firstDir: 'desc',
         sortKey: (row) => row.lastDayNum,
         render: (row) => <span class="num">{formatDayNum(row.lastDayNum)}</span>,
+      },
+      {
+        id: 'subscribers',
+        label: 'Abonnés',
+        width: '72px',
+        align: 'end',
+        firstDir: 'desc',
+        full: true,
+        sortKey: (row) => subscribersOf(channel(row)),
+        render: (row) => {
+          const api = channel(row).api;
+          const subscribers = subscribersOf(channel(row));
+          return (
+            <span class="num" title="Abonnés aujourd'hui (Data API), pas à l'époque">
+              {api?.found === true && api.hiddenSubscribers
+                ? 'masqués'
+                : subscribers === null
+                  ? '—'
+                  : formatCompact(subscribers)}
+            </span>
+          );
+        },
+      },
+      {
+        id: 'catalogue',
+        label: 'Catalogue vu',
+        width: '96px',
+        align: 'end',
+        firstDir: 'desc',
+        full: true,
+        sortKey: (row) => {
+          const total = catalogueOf(channel(row));
+          return total === null ? null : row.videos / total;
+        },
+        render: (row) => {
+          const total = catalogueOf(channel(row));
+          if (total === null) return <span class="muted">—</span>;
+          return (
+            <span
+              class="num"
+              title={`${formatNumber(row.videos)} vidéo(s) vue(s) sur ${formatNumber(total)} dans son catalogue d'aujourd'hui (Shorts compris)`}
+            >
+              {catalogueShareText(row.videos, total)}
+            </span>
+          );
+        },
       },
     ];
     return props.compact ? all.filter((column) => column.full !== true) : all;

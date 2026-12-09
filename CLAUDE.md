@@ -45,9 +45,11 @@ Tenir cette liste à jour.
 npm install
 npm start              prépare data/dataset.json si une source a changé, build l'interface si ses sources ont
                        changé, sert dist/ et le dataset sur localhost:4173 et ouvre Chrome (-- --backup <f>,
-                       -- --force, -- --no-open, -- --port <n>)
-npm run ingest         prépare data/dataset.json depuis la dernière sauvegarde ; rien n'est réécrit si rien
-                       n'a changé (-- --backup <fichier>, -- --force)
+                       -- --force, -- --no-api, -- --no-open, -- --port <n>)
+npm run ingest         prépare data/dataset.json depuis la dernière sauvegarde ; avec une clé dans .env,
+                       demande d'abord à la Data API les vidéos et chaînes absentes du cache (budget du jour) ;
+                       rien n'est réécrit si rien n'a changé (-- --backup <fichier>, -- --force, -- --no-api :
+                       aucun appel, le rapport dit ce qui reste à demander)
 npm run verify         recalcul indépendant des chiffres clés depuis la sauvegarde brute : « écart nul »
                        attendu (-- --details pour les chiffres, -- --backup <fichier>)
 npm run dev            serveur de développement de l'interface (localhost seulement, sert aussi le dataset)
@@ -74,7 +76,9 @@ npm test               npm run typecheck      npm run lint   (npm run lint:fix :
 - **Clé de la YouTube Data API** (01 §5.2, D-29) : dans `.env` (`YOUTUBE_API_KEY`), lue par Node seulement,
   jamais préfixée `VITE_` (elle n'arrive jamais dans le navigateur). Jamais dans un commit, le dataset, le
   cache, un journal, un message d'erreur ni la conversation. Lecture seule (pas d'OAuth). **Une session ne lance
-  aucun appel qui dépense du quota sans mon accord** (01 §5.3) ; les tests n'appellent jamais l'API.
+  aucun appel qui dépense du quota sans mon accord** (01 §5.3, D-78) : elle lance toujours `npm start -- --no-api`
+  et `npm run ingest -- --no-api` (le serveur de dev, `npm run dev`, n'appelle jamais l'API), et ne lit ni
+  n'affiche `.env` ; les tests n'appellent jamais l'API.
 - **Qualité** : pas de `any` non justifié ; **validation zod à chaque frontière** (sauvegarde lue, dataset écrit
   et chargé, réglages du `localStorage`, réponses et cache de l'API, export Takeout) ; toute logique métier a des
   tests ; pas d'analyse de date dans les boucles de calcul de l'interface (champs précalculés, D-19).

@@ -20,6 +20,9 @@
  *                                                     years or more)
  *   #/relationship?detail=path:cascade,discovered:2021-01-01..2021-12-31
  *                                                     the channels discovered in a cascade in 2021 (D-69)
+ *   #/topics?detail=category:20,year:2024             Data API (P7): a category, a topic (`topic:Humour`), a
+ *                                                     language (`language:fr`), current views (`views:..999`),
+ *                                                     subscribers (`subscribers:1000..9999`, `hidden:subscribers`)
  */
 import { type Slice, SliceSchema } from '../../core/query/index.ts';
 
@@ -87,6 +90,17 @@ export function encodeSlice(slice: Slice): string {
       return `lifespan:${encodeRange(slice)}`;
     case 'path':
       return `path:${slice.how}`;
+    case 'category':
+      return `category:${slice.category}`;
+    case 'topic':
+      return `topic:${slice.topic}`;
+    case 'language':
+      return `language:${slice.language}`;
+    case 'views':
+    case 'subscribers':
+      return `${slice.kind}:${encodeRange(slice)}`;
+    case 'hidden':
+      return `hidden:${slice.what}`;
   }
 }
 
@@ -134,7 +148,9 @@ export function decodeSlice(text: string): Slice | null {
     case 'duration':
     case 'age':
     case 'bar':
-    case 'lifespan': {
+    case 'lifespan':
+    case 'views':
+    case 'subscribers': {
       const range = decodeRange(value);
       candidate = range === null ? null : { kind, ...range };
       break;
@@ -144,6 +160,18 @@ export function decodeSlice(text: string): Slice | null {
       break;
     case 'path':
       candidate = { kind, how: value };
+      break;
+    case 'category':
+      candidate = { kind, category: value };
+      break;
+    case 'topic':
+      candidate = { kind, topic: value };
+      break;
+    case 'language':
+      candidate = { kind, language: value };
+      break;
+    case 'hidden':
+      candidate = { kind, what: value };
       break;
     default:
       return null;
