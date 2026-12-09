@@ -288,11 +288,23 @@ Fait : décisions D-73 à D-76 ; mesures, maquette et propositions dans `private
   sujets des chaînes.
 - Figures : thèmes et langues (§9) ; vues globales sur la fiche vidéo et part du catalogue vue (§2, §5) ;
   petites et grandes chaînes (§5) ; 10 vidéos ayant le plus et le moins de vues, pépites (§7). Chaque chiffre de
-  l'API dit qu'il est actuel, pas celui de l'époque.
+  l'API dit qu'il est actuel, pas celui de l'époque, et la part des vidéos et chaînes enrichies est affichée
+  quand elle manque.
+- À me proposer avant de coder, sans appel à l'API : le budget par défaut et l'estimation, comptée sans réseau,
+  des unités du premier enrichissement (quota partagé ou non avec l'extension, qui enrichit déjà avec sa clé,
+  D-40 de YT-Historian) ; quand l'API est appelée (`npm start` et `npm run ingest` pour les seuls identifiants
+  nouveaux, ou une commande explicite ; un mode sans appel dans les deux cas) ; la version du dataset et si
+  l'API complète les champs vides de la sauvegarde ; les définitions (langue, sujets, abonnés masqués, classes
+  d'abonnés et de vues, pépites, part du catalogue au-delà de 100 %, éléments que l'API ne connaît plus) ; le
+  comportement face aux filtres, et la place des thèmes et des langues dans la rétrospective (point ouvert de
+  P6).
+- Comportement de chaque figure face à la période : tableau écrit ici (D-50).
 
-Terminé quand : ☐ premier enrichissement dans le budget, **lancé avec mon accord** ☐ second lancement : 0 unité
-dépensée ☐ clé absente du dataset, du cache, des rapports et des erreurs (test) ☐ figures listées ☐ vérifié en
-réel ☐ verts ☐ documentation (dont le README : obtenir et restreindre une clé).
+Terminé quand : ☐ propositions validées par moi et consignées (01 §4) ☐ unités du premier enrichissement
+estimées sans réseau ☐ premier enrichissement dans le budget, **lancé avec mon accord** ☐ second lancement : 0
+unité dépensée ☐ clé absente du dataset, du cache, des rapports et des erreurs (test) ☐ figures listées avec
+leur comportement face aux filtres ☐ 200 ms tenues sur les pages qui gagnent une figure ☐ vérifié en réel ☐ verts
+☐ documentation (dont le README : obtenir et restreindre une clé).
 
 ## P8 — Import Takeout facultatif
 
