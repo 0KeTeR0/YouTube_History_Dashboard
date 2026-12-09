@@ -229,10 +229,21 @@ mesures dans `private/` ; journal du 08/12/2026.
 ## P6 — Rétrospective annuelle
 
 - Une page par année (§8) : chiffres clés, top chaînes, jour record, découvertes et coups de foudre, comparaison
-  à l'année précédente. Elle réutilise les calculs des phases précédentes.
+  à l'année précédente. Elle réutilise les calculs des phases précédentes (chiffres clés, jours records,
+  classements D-63, découvertes D-61, mur des coups de foudre et badges D-66) ; un calcul nouveau seulement pour
+  la comparaison et ce que la mise en page validée demande.
+- D'abord, un correctif à part (point ouvert de P5) : les noms insérés dans les infobulles d'ECharts sont
+  échappés, partout d'un coup.
+- À me proposer avant de coder, avec une maquette : la rétrospective face aux filtres (l'année de la page est la
+  période globale, ou une année propre à la page qui l'ignore et le dit ; les autres filtres) ; les années
+  incomplètes (la première, celle de la sauvegarde) et la base de la comparaison ; les chiffres comparés et la
+  règle de « stable » ; le contenu au-delà de §8 ; la mise en page et la navigation d'une année à l'autre.
+- Comportement de chaque élément face aux filtres : tableau écrit ici (D-50).
 
-Terminé quand : ☐ une page par année de mon historique ☐ chiffres égaux à ceux des autres pages pour la même
-année (test) ☐ vérifié en réel ☐ verts ☐ documentation.
+Terminé quand : ☐ propositions validées par moi et consignées (01 §4) ☐ infobulles échappées (test) ☐ une page
+par année de mon historique ☐ chiffres égaux à ceux des autres pages pour la même année (test) ☐ années
+incomplètes signalées ☐ éléments listés avec leur comportement face aux filtres ☐ 200 ms tenues (changement
+d'année et de filtre, mesuré) ☐ vérifié en réel ☐ verts ☐ documentation.
 
 ## P7 — Enrichissement par la Data API
 

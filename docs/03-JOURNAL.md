@@ -651,3 +651,37 @@ Points ouverts pour la suite :
 - Ouverts par P2 à P4, toujours à décider : script de mesure comme outil du dépôt ; logos ronds dans les
   étiquettes d'ECharts ; un seul avertissement de couverture sur « Le temps ».
 - `.claude/launch.json` : toujours ni ignoré ni commité.
+
+## 2026-12-09 — Orchestration — revue de P5, consigne de P6
+
+Branche / commits : `main`, un commit de documentation (consigne et phases), fait dans une copie de travail
+temporaire de `main` (la copie partagée restait sur `feat/p5-relation`, identique à `main`) ; pas encore
+poussé (D-32).
+
+Fait :
+- Revue de P5 : fusion `341c24e` dans `main`, poussée avec mon accord par la session de P5 ; tests, typecheck,
+  lint et build relancés en local, verts ; diff de la phase relu : ni donnée personnelle, ni identifiant réel,
+  ni chemin privé.
+- Consigne P6 relue avec ce que P0 à P5 ont livré : code à réutiliser (chiffres clés, jours records, classements
+  de D-63, découvertes de D-61, mur des coups de foudre, ères, chemins de découverte et badges de P5, page `year`
+  déjà dans la route) ; d'abord le correctif des infobulles (point ouvert de P5) ; à proposer avant de coder,
+  avec une maquette : la rétrospective face aux filtres (période globale ou année propre à la page), les années
+  incomplètes et la base de la comparaison, les chiffres comparés et la règle de « stable », le contenu au-delà
+  du catalogue, la navigation d'une année à l'autre ; tableau « face aux filtres » ; 200 ms au changement
+  d'année ; décisions à partir de D-73. 02 §P6 mise à jour.
+
+Problèmes rencontrés :
+- L'API de GitHub était injoignable depuis la machine pendant la revue (`gh run list` en échec de connexion) :
+  la CI de `341c24e` n'a été vue verte que par la session de P5.
+
+Décisions : aucune nouvelle.
+
+Non vérifié en réel : `npm start` n'a pas été relancé par cette revue ; la CI (ci-dessus).
+
+Points ouverts pour la suite :
+- Ouverts par P2 à P5, à décider : script de mesure comme outil du dépôt (chaque phase en recopie un dans
+  `private/`) ; logos ronds dans les étiquettes d'ECharts ; un seul avertissement de couverture sur « Le
+  temps » ; ne dessiner que les figures visibles si une page approche des 200 ms ; badges recalculés sur toutes
+  les pages qui les lisent quand la méthode du temps regardé change.
+- `.claude/launch.json` : toujours ni ignoré ni commité.
+- Consignes P7 et P8 : à relire après la revue de chaque phase.
