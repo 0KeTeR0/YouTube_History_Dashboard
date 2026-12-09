@@ -57,13 +57,25 @@ function useChannel(): (row: ChannelRow) => DatasetChannel {
 
 const channelSlice = (channel: DatasetChannel): Slice => ({ kind: 'channel', channelId: channel.id });
 
-/** A channel as a button: its logo, its name, its badges and a note; a click details it. */
-export function ChannelButton(props: { channel: DatasetChannel; note: string; slices: Slice[] }) {
+/**
+ * A channel as a button: its logo, its name, its badges and a note; a click details its slices, or opens its card
+ * when there are none (a channel with no viewing in them).
+ */
+export function ChannelButton(props: { channel: DatasetChannel; note: string; slices: Slice[] | null }) {
+  const state = useAppState();
   const detail = useDetail();
   const { prepared } = useData();
   const index = prepared.channelIndexById.get(props.channel.id);
   return (
-    <button type="button" class="channel-button" onClick={() => detail(props.slices)}>
+    <button
+      type="button"
+      class="channel-button"
+      onClick={() =>
+        props.slices === null
+          ? state.openPanel({ kind: 'channel', channelId: props.channel.id })
+          : detail(props.slices)
+      }
+    >
       <Avatar channel={props.channel} />
       <span class="name">{props.channel.name ?? 'Chaîne sans nom'}</span>
       {index === undefined ? null : <BadgeIcons channel={index} max={4} />}

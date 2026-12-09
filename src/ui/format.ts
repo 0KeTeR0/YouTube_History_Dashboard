@@ -99,6 +99,15 @@ export function formatLongDay(dayNum: number): string {
 /** "mars 2024". */
 export const formatMonth = (year: number, month: number) => `${monthName(month)} ${year}`;
 
+/** "1er janvier", "8 décembre" (a day number, without its year). */
+export function formatDayMonth(dayNum: number): string {
+  const { month, day } = civilOfDayNum(dayNum);
+  return `${day === 1 ? '1er' : day} ${monthName(month)}`;
+}
+
+/** A rank of a channel (feminine): "1re", "2e", "12e". */
+export const formatRank = (rank: number) => (rank === 1 ? '1re' : `${formatNumber(rank)}e`);
+
 /** "74 %" (a bar or a share, 0–100). */
 export const formatPercent = (value: number) => `${formatNumber(value)} %`;
 

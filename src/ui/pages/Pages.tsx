@@ -1,6 +1,6 @@
 /**
- * The pages of the shell: the overview, time, the channels, the relationship with them and the videos, and the
- * pages still to come.
+ * The pages of the shell: the overview, time, the channels, the relationship with them, the videos and my year,
+ * and the page still to come.
  */
 import { useAppState } from '../state/context.ts';
 import type { PageId } from '../state/route.ts';
@@ -10,6 +10,7 @@ import { pageInfo } from './pages.ts';
 import { RelationshipPage } from './Relationship.tsx';
 import { TimePage } from './Time.tsx';
 import { VideosPage } from './Videos.tsx';
+import { YearPage } from './Year.tsx';
 
 function Head(props: { id: PageId }) {
   const info = pageInfo(props.id);
@@ -48,6 +49,8 @@ export function PageView() {
       return <RelationshipPage />;
     case 'videos':
       return <VideosPage />;
+    case 'year':
+      return <YearPage />;
     default:
       return <ComingPage id={page} />;
   }

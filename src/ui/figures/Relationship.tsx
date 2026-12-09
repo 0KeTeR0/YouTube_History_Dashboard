@@ -148,10 +148,39 @@ function Sparkline(props: { curve: Int32Array; window: number }) {
   );
 }
 
+/**
+ * One ⚡ of the wall: its channel, its curve of the first days and its start; a click details these days (the
+ * wall of "Ma relation", and the crushes of a year in the retrospective).
+ */
+export function CrushTile(props: { entry: CrushEntry; window: number }) {
+  const { dataset } = useData();
+  const detail = useDetail();
+  const { entry, window } = props;
+  const channel = dataset.channels[entry.facts.row.channel] as DatasetChannel;
+  const range = { from: entry.facts.discovery, to: entry.facts.discovery + CRUSH_CURVE_DAYS - 1 };
+  return (
+    <button
+      type="button"
+      class="crush"
+      title={`${channel.name ?? 'Chaîne sans nom'} : ${entry.curve[window - 1] ?? 0} vidéos en ${window} jours, ${entry.curve.at(-1) ?? 0} en ${CRUSH_CURVE_DAYS} jours ; ${formatNumber(entry.facts.row.videos)} en tout`}
+      onClick={() => detail([channelSlice(channel), daysSlice(range)])}
+    >
+      <span class="head">
+        <Avatar channel={channel} />
+        <span class="name">{channel.name ?? 'Chaîne sans nom'}</span>
+      </span>
+      <Sparkline curve={entry.curve} window={window - 1} />
+      <span class="note num">
+        {formatDayNum(entry.facts.discovery)} · {plural(entry.facts.startVideos, 'vidéo', 'vidéos')} en{' '}
+        {window} j
+      </span>
+    </button>
+  );
+}
+
 /** The wall of the crushes: one tile per ⚡ discovered in the period, by day of discovery, with its curve. */
 export function CrushWallCard(props: { entries: readonly CrushEntry[]; badges: ChannelBadges }) {
   const { dataset } = useData();
-  const detail = useDetail();
   const window = props.badges.settings.windowDays;
   const byYear = useMemo(() => {
     const groups: { year: number; entries: CrushEntry[] }[] = [];
@@ -181,32 +210,13 @@ export function CrushWallCard(props: { entries: readonly CrushEntry[]; badges: C
               <span class="muted">· {plural(group.entries.length, 'coup de foudre', 'coups de foudre')}</span>
             </h4>
             <div class="crush-wall">
-              {group.entries.map((entry) => {
-                const channel = dataset.channels[entry.facts.row.channel] as DatasetChannel;
-                const range = {
-                  from: entry.facts.discovery,
-                  to: entry.facts.discovery + CRUSH_CURVE_DAYS - 1,
-                };
-                return (
-                  <button
-                    type="button"
-                    class="crush"
-                    key={channel.id}
-                    title={`${channel.name ?? 'Chaîne sans nom'} : ${entry.curve[window - 1] ?? 0} vidéos en ${window} jours, ${entry.curve.at(-1) ?? 0} en ${CRUSH_CURVE_DAYS} jours ; ${formatNumber(entry.facts.row.videos)} en tout`}
-                    onClick={() => detail([channelSlice(channel), daysSlice(range)])}
-                  >
-                    <span class="head">
-                      <Avatar channel={channel} />
-                      <span class="name">{channel.name ?? 'Chaîne sans nom'}</span>
-                    </span>
-                    <Sparkline curve={entry.curve} window={window - 1} />
-                    <span class="note num">
-                      {formatDayNum(entry.facts.discovery)} ·{' '}
-                      {plural(entry.facts.startVideos, 'vidéo', 'vidéos')} en {window} j
-                    </span>
-                  </button>
-                );
-              })}
+              {group.entries.map((entry) => (
+                <CrushTile
+                  key={dataset.channels[entry.facts.row.channel]?.id}
+                  entry={entry}
+                  window={window}
+                />
+              ))}
             </div>
           </section>
         ))

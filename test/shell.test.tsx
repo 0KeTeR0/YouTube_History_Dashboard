@@ -85,8 +85,11 @@ describe('pages', () => {
   it('goes from page to page, the pages to come saying their phase', async () => {
     const state = loadedState();
     render(<App state={state} />);
+    fireEvent.click(screen.getByRole('link', { name: /Thèmes et langues/ }));
+    await screen.findByText('Cette page arrive en P7.');
+    expect(state.route.value).toEqual({ page: 'topics', panel: [] });
     fireEvent.click(screen.getByRole('link', { name: /Mon année/ }));
-    await screen.findByText('Cette page arrive en P6.');
+    await screen.findByRole('heading', { name: 'Mon année YouTube' });
     expect(state.route.value).toEqual({ page: 'year', panel: [] });
     fireEvent.click(screen.getByRole('link', { name: /Ma relation/ }));
     await screen.findByRole('heading', { name: 'Le mur des coups de foudre' });

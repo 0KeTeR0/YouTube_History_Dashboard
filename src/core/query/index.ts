@@ -177,6 +177,27 @@ export { applySlices, type Slice, type SliceContext, SliceSchema } from './slice
 export { type Run, type Streaks, streaks } from './streaks.ts';
 export { defaultGranularity, type Granularity, type TimelineBucket, timelineBuckets } from './timeline.ts';
 export { type Extremes, extremes, mostWatchedAgain } from './videos.ts';
+export {
+  bestStart,
+  historyYears,
+  leadingChannel,
+  type Move,
+  monthsOf,
+  rankedChannels,
+  ranksOf,
+  type SameDays,
+  sameDays,
+  topExits,
+  topMoves,
+  viewingsWithin,
+  type YearFacts,
+  type YearSpan,
+  type YearSummary,
+  yearFacts,
+  yearSpan,
+  yearSummaries,
+  yearTop,
+} from './year.ts';
 
 export type Selection = {
   /** Watched seconds of every viewing of the dataset (index-aligned). */
