@@ -14,7 +14,7 @@
 | P3 | Heures et séances (§4), avec la couverture de l'heure | Fait (08/12/2026) |
 | P4 | Les chaînes (§5) et les vidéos (§7), partie sauvegarde | Fait (08/12/2026) |
 | P5 | Ma relation avec les chaînes (§6) : badges, histoires, vues d'ensemble | Fait (08/12/2026) |
-| P6 | Rétrospective annuelle (§8) | À faire |
+| P6 | Rétrospective annuelle (§8) | Fait (09/12/2026) |
 | P7 | Data API : client, cache, quota ; thèmes et langues (§9) et éléments API de §2, §5, §7 | À faire |
 | P8 | Import Takeout facultatif : l'heure des visionnages « jour » (D-13) | À faire |
 
@@ -240,10 +240,45 @@ mesures dans `private/` ; journal du 08/12/2026.
   règle de « stable » ; le contenu au-delà de §8 ; la mise en page et la navigation d'une année à l'autre.
 - Comportement de chaque élément face aux filtres : tableau écrit ici (D-50).
 
-Terminé quand : ☐ propositions validées par moi et consignées (01 §4) ☐ infobulles échappées (test) ☐ une page
-par année de mon historique ☐ chiffres égaux à ceux des autres pages pour la même année (test) ☐ années
-incomplètes signalées ☐ éléments listés avec leur comportement face aux filtres ☐ 200 ms tenues (changement
-d'année et de filtre, mesuré) ☐ vérifié en réel ☐ verts ☐ documentation.
+Correctif d'abord : les infobulles d'ECharts sont construites par une étiquette `html` qui échappe tout ce
+qu'elle insère, et leur type l'exige (D-73).
+
+Propositions validées (01 §3, §4) : **la rétrospective est la période** : l'année montrée est celle de la
+période quand c'en est une de l'historique, choisir une année règle la période de toutes les pages, toute autre
+période montre le sommaire des années ; les autres filtres et réglages s'appliquent, les badges restent ceux de
+toute la relation (D-74). **Comparaison sur les mêmes jours** des deux années, seule lecture hors de la
+période ; première année signalée et sans comparaison, année en cours signalée et comparée jusqu'au même jour ;
+évolution en pour cent (différence pour les ⚡, points pour une part), flèches en couleur neutre (D-75).
+**Cinq chapitres** sous une barre d'année qui reste en haut, et « Mois par mois » ; sommaire en cartes ; un clic
+partout (D-76).
+
+Éléments et comportement de chacun face aux filtres (D-50). La page suit tous les filtres et réglages, la
+période étant l'année ; seule la comparaison lit l'année d'avant, sur les mêmes jours et avec les mêmes autres
+filtres ; les badges jugent toute la relation (D-66). Un clic ouvre la liste « détailler » (tous les visionnages
+retenus de ce qu'il désigne) ou choisit une année :
+
+| Élément | Face aux filtres | Clic |
+|---|---|---|
+| Barre d'année | Les années de l'historique ; l'année montrée est la période ; dit si l'année est la première ou en cours, et sur quels jours elle est comparée | Une flèche, une année : la période de toutes les pages ; « Toutes » : la période « Tout » |
+| Sommaire des années | Montré quand la période n'est pas une année de l'historique (une année hors de l'historique est signalée) ; chaque carte : l'année entière avec les autres filtres, temps regardé et son évolution sur les mêmes jours, vidéos, chaînes, découvertes, mois, n° 1 | Une carte : son année devient la période |
+| 1. L'année en chiffres | Chiffres clés et moyennes de la vue d'ensemble pour la période ; évolution sur les mêmes jours de l'année d'avant | Une tuile : tranche `year` |
+| 2. Mes chaînes de l'année | Les 10 premières de la sélection, temps regardé ou vidéos (D-63) ; « nouvelle » : découverte dans l'année (tout l'historique, D-61) ; « de retour » : pas vue l'année d'avant ; sinon son rang de l'année d'avant ; concentration | Une chaîne : tranches `channel` + `year` |
+| Entrées et sorties, n° 1 | Le top 10 de l'année d'avant (mêmes jours) et le rang de ses chaînes dans l'année ; les n° 1 des deux années | Une chaîne : la chaîne dans l'année ; une sortie pas vue dans l'année : sa fiche |
+| 3. Jour record | Les jours records de la vue d'ensemble pour la période, et la chaîne la plus vue ce jour-là (même mesure que le record) | Le jour : tranche `day` |
+| Mois par mois | Temps regardé de chaque mois de la sélection ; l'année d'avant en pâle, sur les mêmes jours | Un mois de l'année : tranche `month` ; l'année d'avant : rien (hors de la période) |
+| 4. Découvertes et coups de foudre | Chaînes de la sélection découvertes dans l'année (D-61), part du temps regardé de l'année sur elles, ⚡ découverts dans l'année ; évolution sur les mêmes jours ; les 5 découvertes les plus regardées | Tuiles : tranche `discovered`, ⚡ : `badge` + `discovered` ; une découverte : `channel` + `year` |
+| Les coups de foudre de l'année | Le mur de « Ma relation » pour la période (courbe des 60 premiers jours sur toute la relation) ; sans ⚡ : le plus beau départ (le plus de vidéos dans ses 30 premiers jours, D-71) | Un ⚡ : la chaîne sur ses 60 premiers jours, dans l'année ; le plus beau départ : `channel` + `year` |
+| 5. Par rapport à l'année d'avant | Les chiffres des deux années sur leurs mêmes jours ; à la place, pour la première année : « Pas d'année précédente » | « ← année » : l'année d'avant devient la période |
+
+Terminé quand : ☑ propositions validées par moi et consignées (01 §4) ☑ infobulles échappées (test) ☑ une page
+par année de mon historique (vérifié année par année sur ma sauvegarde) ☑ chiffres égaux à ceux des autres pages
+pour la même année (test : chiffres clés, jours records, découvertes, n° 1, concentration et mois, avec et sans
+filtre ; et en réel, chiffres clés de chaque année égaux à ceux de la vue d'ensemble) ☑ années incomplètes
+signalées ☑ éléments listés avec leur comportement face aux filtres ☑ 200 ms tenues (changement d'année et de
+filtre, mesuré : médianes autour du quart de la cible, aucun échantillon au-delà) ☑ vérifié en réel ☑ verts
+☑ documentation.
+
+Fait : décisions D-73 à D-76 ; mesures, maquette et propositions dans `private/` ; journal du 09/12/2026.
 
 ## P7 — Enrichissement par la Data API
 
