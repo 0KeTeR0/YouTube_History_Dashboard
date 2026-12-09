@@ -14,7 +14,8 @@ import { ChannelIdSchema, VIDEO_KINDS, VideoIdSchema, WATCH_EVENT_SOURCES } from
 export const DATASET_FORMAT = 'yohida-dataset';
 /** Address where the local servers serve the dataset to the interface (D-20). */
 export const DATASET_URL = '/data/dataset.json';
-export const DATASET_VERSION = 1;
+/** Version 2 (P7, D-81): the `api` fields of the videos and channels, their categories and topics. */
+export const DATASET_VERSION = 2;
 
 const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/, 'not a SHA-256 digest');
 const Count = z.number().int().nonnegative();
@@ -35,8 +36,8 @@ export const DatasetSourcesSchema = z.strictObject({
     formatVersion: z.number().int().positive(),
     sha256: Sha256Schema,
   }),
-  /** Data API cache (P7). */
-  apiCache: z.null(),
+  /** Data API cache (P7, 01 §6.4): fingerprint of its data files; null without any cache. */
+  apiCache: z.strictObject({ sha256: Sha256Schema }).nullable(),
   /** Takeout export (P8). */
   takeout: z.null(),
   /** SHA-256 of the preparation code (src/core without query/, src/ingest). */
@@ -79,13 +80,96 @@ export const DatasetReportSchema = z.strictObject({
     /** Progress observations without a usable value (a position without any known duration). */
     observationsWithoutValue: Count,
   }),
+  /**
+   * The Data API (P7): videos, channels and categories found, unknown to the API, not asked yet (gone videos
+   * never are, D-80).
+   */
+  api: z.strictObject({
+    videos: z.strictObject({ found: Count, missing: Count, pending: Count }),
+    channels: z.strictObject({ found: Count, missing: Count, pending: Count }),
+    categories: z.strictObject({ found: Count, missing: Count, pending: Count }),
+    /** Local days of the oldest and the newest answer used; null without any. */
+    fetchedFrom: DayStringSchema.nullable(),
+    fetchedTo: DayStringSchema.nullable(),
+  }),
 });
 export type DatasetReport = z.infer<typeof DatasetReportSchema>;
+
+/** What the Data API answered for an id it does not know (any more): never asked again (01 §6.4). */
+const ApiMissingSchema = z.strictObject({
+  found: z.literal(false),
+  /** Local day of the answer. */
+  fetchedDay: DayStringSchema,
+});
+
+/** Current numbers and labels of a video, from the Data API (P7): what they are today, not at the time. */
+export const DatasetVideoApiSchema = z.discriminatedUnion('found', [
+  z.strictObject({
+    found: z.literal(true),
+    fetchedDay: DayStringSchema,
+    /** Views and likes; null when YouTube does not show them. */
+    views: Count.nullable(),
+    likes: Count.nullable(),
+    /** Index into `categories`. */
+    category: Index.nullable(),
+    /** Indices into `topics`, ascending. */
+    topics: z.array(Index),
+    /** Main language subtag: the spoken language, else the title's (D-82); 'zxx': no speech. */
+    language: z
+      .string()
+      .regex(/^[a-z]{2,3}$/)
+      .nullable(),
+  }),
+  ApiMissingSchema,
+]);
+export type DatasetVideoApi = z.infer<typeof DatasetVideoApiSchema>;
+
+/** Current numbers of a channel, from the Data API (P7). */
+export const DatasetChannelApiSchema = z.discriminatedUnion('found', [
+  z.strictObject({
+    found: z.literal(true),
+    fetchedDay: DayStringSchema,
+    /** Subscribers, rounded by YouTube; null when hidden (`hiddenSubscribers`) or unknown. */
+    subscribers: Count.nullable(),
+    hiddenSubscribers: z.boolean(),
+    /** Public videos of its catalogue today, Shorts and lives included. */
+    videoCount: Count.nullable(),
+    views: Count.nullable(),
+    topics: z.array(Index),
+    /** Country declared by the channel (ISO 3166-1 alpha-2). */
+    country: z
+      .string()
+      .regex(/^[A-Z]{2}$/)
+      .nullable(),
+  }),
+  ApiMissingSchema,
+]);
+export type DatasetChannelApi = z.infer<typeof DatasetChannelApiSchema>;
+
+/** A YouTube category (`snippet.categoryId`) and its French name (`videoCategories.list`, `hl=fr`). */
+export const DatasetCategorySchema = z.strictObject({
+  id: z.string().regex(/^\d+$/),
+  name: z.string().nullable(),
+});
+export type DatasetCategory = z.infer<typeof DatasetCategorySchema>;
+
+/**
+ * A topic of YouTube (`topicDetails.topicCategories`): the name of its Wikipedia article (commas encoded), its
+ * French label, and whether it is one of the seven broad themes (D-82).
+ */
+export const DatasetTopicSchema = z.strictObject({
+  id: z.string().regex(/^[^,\s]+$/),
+  label: z.string().min(1),
+  broad: z.boolean(),
+});
+export type DatasetTopic = z.infer<typeof DatasetTopicSchema>;
 
 export const DatasetChannelSchema = z.strictObject({
   id: ChannelIdSchema,
   name: z.string().nullable(),
   avatarUrl: z.string().nullable(),
+  /** Data API (P7); null when not asked yet. */
+  api: DatasetChannelApiSchema.nullable(),
 });
 export type DatasetChannel = z.infer<typeof DatasetChannelSchema>;
 
@@ -104,6 +188,8 @@ export const DatasetVideoSchema = z.strictObject({
   gone: z.boolean(),
   /** Value of the most recent progress reading of the video (null: none, or YouTube showed no bar). */
   lastBar: BarSchema.nullable(),
+  /** Data API (P7); null when not asked: gone (D-80) or not yet. */
+  api: DatasetVideoApiSchema.nullable(),
 });
 export type DatasetVideo = z.infer<typeof DatasetVideoSchema>;
 
@@ -139,16 +225,34 @@ function checkIntegrity(
     channels: readonly DatasetChannel[];
     videos: readonly DatasetVideo[];
     viewings: readonly DatasetViewing[];
+    categories: readonly DatasetCategory[];
+    topics: readonly DatasetTopic[];
   },
   context: z.RefinementCtx,
 ) {
   const issue = (path: (string | number)[], message: string) =>
     context.addIssue({ code: 'custom', path, message });
-  const { channels, videos, viewings } = dataset;
+  const { channels, videos, viewings, categories, topics } = dataset;
+  const checkTopics = (list: readonly number[], path: (string | number)[]) => {
+    list.forEach((topic, position) => {
+      if (topic >= topics.length) issue([...path, position], 'topic index out of range');
+      if (position > 0 && topic <= (list[position - 1] as number))
+        issue([...path, position], 'topics not ascending');
+    });
+  };
   videos.forEach((video, index) => {
     if (video.channel !== null && video.channel >= channels.length) {
       issue(['videos', index, 'channel'], `channel index ${video.channel} out of range`);
     }
+    if (video.api?.found === true) {
+      if (video.api.category !== null && video.api.category >= categories.length) {
+        issue(['videos', index, 'api', 'category'], 'category index out of range');
+      }
+      checkTopics(video.api.topics, ['videos', index, 'api', 'topics']);
+    }
+  });
+  channels.forEach((channel, index) => {
+    if (channel.api?.found === true) checkTopics(channel.api.topics, ['channels', index, 'api', 'topics']);
   });
   const seen = new Set<string>();
   let previous = Number.NEGATIVE_INFINITY;
@@ -183,6 +287,9 @@ export const DatasetSchema = z
     channels: z.array(DatasetChannelSchema),
     videos: z.array(DatasetVideoSchema),
     viewings: z.array(DatasetViewingSchema),
+    /** Categories and topics referred to by the `api` fields (P7), in the order of their ids. */
+    categories: z.array(DatasetCategorySchema),
+    topics: z.array(DatasetTopicSchema),
   })
   .superRefine(checkIntegrity);
 export type Dataset = z.infer<typeof DatasetSchema>;

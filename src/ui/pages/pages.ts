@@ -33,7 +33,7 @@ export const PAGE_INFO: readonly PageInfo[] = [
     tab: 'Les chaînes',
     title: 'Les chaînes',
     description:
-      'Combien de chaînes, la plus regardée de chaque année, découvertes, fidélité, rétention, concentration, et la liste complète.',
+      'Combien de chaînes, la plus regardée de chaque année, découvertes, fidélité, rétention, concentration, petites et grandes chaînes, les plus explorées, et la liste complète.',
     phase: null,
   },
   {
@@ -49,7 +49,7 @@ export const PAGE_INFO: readonly PageInfo[] = [
     tab: 'Les vidéos',
     title: 'Les vidéos',
     description:
-      'Les plus revues, les extrêmes, la durée et l’âge des vidéos regardées, la complétion, et la liste complète.',
+      'Les plus revues, les extrêmes, la durée et l’âge des vidéos regardées, la complétion, les plus et les moins vues sur YouTube, les pépites, et la liste complète.',
     phase: null,
   },
   {
@@ -57,15 +57,16 @@ export const PAGE_INFO: readonly PageInfo[] = [
     tab: 'Mon année',
     title: 'Mon année YouTube',
     description:
-      'Une rétrospective par année civile : chiffres clés, top chaînes, jour record, mois par mois, découvertes et coups de foudre, comparés à l’année d’avant.',
+      'Une rétrospective par année civile : chiffres clés, top chaînes, jour record, mois par mois, découvertes et coups de foudre, thèmes et langues, comparés à l’année d’avant.',
     phase: null,
   },
   {
     id: 'topics',
     tab: 'Thèmes et langues',
     title: 'Thèmes et langues',
-    description: 'Catégories, sujets et langues des vidéos, par la YouTube Data API.',
-    phase: 'P7',
+    description:
+      'Catégories, sujets et langues des vidéos regardées, par la YouTube Data API : ce que YouTube en dit aujourd’hui.',
+    phase: null,
   },
 ];
 

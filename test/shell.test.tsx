@@ -82,11 +82,13 @@ describe('side bar and pills', () => {
 });
 
 describe('pages', () => {
-  it('goes from page to page, the pages to come saying their phase', async () => {
+  it('goes from page to page', async () => {
     const state = loadedState();
     render(<App state={state} />);
     fireEvent.click(screen.getByRole('link', { name: /Thèmes et langues/ }));
-    await screen.findByText('Cette page arrive en P7.');
+    // Without any answer of the Data API, the page says how to get one (P7).
+    await screen.findByRole('heading', { name: 'Thèmes et langues' });
+    expect(screen.getAllByText(/Pas encore de données de la YouTube Data API/).length).toBeGreaterThan(0);
     expect(state.route.value).toEqual({ page: 'topics', panel: [] });
     fireEvent.click(screen.getByRole('link', { name: /Mon année/ }));
     await screen.findByRole('heading', { name: 'Mon année YouTube' });

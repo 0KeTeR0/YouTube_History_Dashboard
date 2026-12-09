@@ -1,7 +1,7 @@
 /**
- * Figures of "Mon année YouTube" (docs/05-CATALOGUE.md §8, P6): the bar of the years, five chapters (the year in
+ * Figures of "Mon année YouTube" (docs/05-CATALOGUE.md §8, P6): the bar of the years, six chapters (the year in
  * figures, its channels, its record day and its months, its discoveries and crushes, the comparison with the
- * previous year) and the card of a year in the hub. The year is the period of the side bar (D-74): every figure
+ * previous year, and with the Data API its themes and languages, P7) and the card of a year in the hub. The year is the period of the side bar (D-74): every figure
  * follows every filter, as on the other pages, and equals theirs for that year; only the comparison reads the
  * previous year, on the same days (D-75). A click details what it designates (D-76).
  */
@@ -16,10 +16,13 @@ import {
   type DayRange,
   type DayTotals,
   dayString,
+  type LabelDimension,
+  type LabelDistribution,
   leadingChannel,
   type Move,
   metricValue,
   monthsOf,
+  rankedLabels,
   type SameDays,
   type Slice,
   topExits,
@@ -34,6 +37,7 @@ import { BadgeIcons } from '../badges.tsx';
 import { Chart } from '../charts/Chart.tsx';
 import { html, NO_HTML } from '../charts/html.ts';
 import { monthsOption } from '../charts/year-options.ts';
+import { NoApi, useHasApi } from '../components/ApiNote.tsx';
 import { Segmented } from '../components/controls.tsx';
 import {
   formatDayMonth,
@@ -48,10 +52,12 @@ import {
   monthName,
   plural,
 } from '../format.ts';
+import { languageName } from '../labels.ts';
 import { Avatar } from '../lists/media.tsx';
 import { useAppState, useData } from '../state/context.ts';
 import { ChannelButton, TiedOut } from './Channels.tsx';
 import { CrushTile } from './Relationship.tsx';
+import { labelSlice } from './Topics.tsx';
 
 const yearSlice = (year: number): Slice => ({ kind: 'year', year });
 const channelSlice = (channel: DatasetChannel): Slice => ({ kind: 'channel', channelId: channel.id });
@@ -932,5 +938,137 @@ export function YearCard(props: { summary: YearSummary; onYear: (year: number) =
         )}
       </span>
     </button>
+  );
+}
+
+// ------------------------------------------------------------------------------- 6. themes and languages
+
+/** The categories and languages of a year, and those of the two years on their same days (D-84). */
+export type YearThemes = {
+  categories: LabelDistribution;
+  languages: LabelDistribution;
+  /** On the same days of the year and of the previous one; null for the first year. */
+  compared: {
+    current: { categories: LabelDistribution; languages: LabelDistribution };
+    previous: { categories: LabelDistribution; languages: LabelDistribution };
+  } | null;
+};
+
+/** Share of the watched time of label `k` among the viewings whose label is known; 0 without any. */
+function labelShare(distribution: LabelDistribution, k: number): number {
+  let total = 0;
+  for (const value of distribution.watchedS) total += value;
+  return total === 0 ? 0 : (distribution.watchedS[k] as number) / total;
+}
+
+function ThemeList(props: {
+  year: number;
+  dimension: LabelDimension;
+  distribution: LabelDistribution;
+  compared: { current: LabelDistribution; previous: LabelDistribution } | null;
+  count: number;
+}) {
+  const { dataset, prepared } = useData();
+  const detail = useDetail();
+  const { year, dimension, distribution, compared } = props;
+  const ranked = rankedLabels(distribution, 'watched').slice(0, props.count);
+  const nameOf = (k: number) => {
+    if (dimension === 'category') {
+      const category = dataset.categories[k];
+      return category?.name ?? `Catégorie n° ${category?.id ?? k}`;
+    }
+    const name = languageName(prepared.languages[k] ?? '');
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  };
+  const known = distribution.classified + distribution.unclassified;
+  return (
+    <div class="card flush">
+      <div class="k">
+        {dimension === 'category' ? 'Catégories' : 'Langues'} · part du temps regardé ·{' '}
+        {dimension === 'category' ? 'catégorie connue' : 'langue déclarée'} pour{' '}
+        {known === 0 ? '—' : formatPercent(Math.round((100 * distribution.classified) / known))} des
+        visionnages
+      </div>
+      {ranked.length === 0 ? (
+        <div class="muted small">Aucune.</div>
+      ) : (
+        <ol class="theme-list">
+          {ranked.map((k) => {
+            const slice = labelSlice(dataset, prepared.languages, dimension, k);
+            return (
+              <li key={k}>
+                <button
+                  type="button"
+                  class="link-button"
+                  onClick={() => (slice === null ? undefined : detail([slice, yearSlice(year)]))}
+                >
+                  {nameOf(k)}
+                </button>
+                <span class="num">{formatPercent(Math.round(100 * labelShare(distribution, k)))}</span>
+                {compared === null ? null : (
+                  <Change
+                    current={labelShare(compared.current, k)}
+                    previous={labelShare(compared.previous, k)}
+                    kind="points"
+                    then={`${formatPercent(Math.round(100 * labelShare(compared.previous, k)))} en ${year - 1}`}
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 6. Themes and languages of the year (D-84): the 5 first categories and the 3 first languages by watched time,
+ * with their change in points on the same days of the previous year. Labels of the Data API: today's.
+ */
+export function ThemesChapter(props: { span: YearSpan; same: SameDays | null; themes: YearThemes }) {
+  const { span, same, themes } = props;
+  const { year } = span;
+  const hasApi = useHasApi();
+  return (
+    <Chapter
+      n={6}
+      title="Thèmes et langues de l'année"
+      sub={`Catégories et langues des vidéos d'après la YouTube Data API (aujourd'hui, pas à l'époque)${
+        themes.compared === null || same === null ? '' : ` · flèches : en points, ${sameDaysText(year, same)}`
+      } · clic : la catégorie ou la langue en ${year}`}
+    >
+      {hasApi ? (
+        <div class="retro-two">
+          <ThemeList
+            year={year}
+            dimension="category"
+            distribution={themes.categories}
+            compared={
+              themes.compared === null
+                ? null
+                : {
+                    current: themes.compared.current.categories,
+                    previous: themes.compared.previous.categories,
+                  }
+            }
+            count={5}
+          />
+          <ThemeList
+            year={year}
+            dimension="language"
+            distribution={themes.languages}
+            compared={
+              themes.compared === null
+                ? null
+                : { current: themes.compared.current.languages, previous: themes.compared.previous.languages }
+            }
+            count={3}
+          />
+        </div>
+      ) : (
+        <NoApi />
+      )}
+    </Chapter>
   );
 }

@@ -8,6 +8,29 @@ import type { PreparedDataset } from './prepare.ts';
 import { computeWatched, selectViewings } from './select.ts';
 
 export {
+  type ApiCoverage,
+  apiCoverage,
+  apiDays,
+  type Catalogue,
+  catalogue,
+  channelCoverage,
+  channelsBySubscribers,
+  EXPLORED_MIN_CATALOGUE,
+  finishedVideos,
+  GEM_FINISHED_BAR,
+  GEM_MAX_VIEWS,
+  gems,
+  type LabelDimension,
+  type LabelDistribution,
+  labelCount,
+  labelDistribution,
+  mostExplored,
+  rankedLabels,
+  type TopicDistribution,
+  topicDistribution,
+  viewRanking,
+} from './api.ts';
+export {
   allViewings,
   BADGE_IDS,
   type BadgeId,
@@ -60,14 +83,21 @@ export {
   barClass,
   CLASSES,
   type ClassRange,
+  channelSubscriberClass,
+  classSlice,
   type Dimension,
   type Distribution,
   DURATION_CLASSES,
   distribution,
   durationClass,
+  HIDDEN_SUBSCRIBERS,
   inClosed,
   inOpenClosed,
   medianOf,
+  SUBSCRIBER_CLASSES,
+  subscriberClass,
+  VIEW_CLASSES,
+  viewClass,
 } from './classes.ts';
 export { cloudRadii, packCircles } from './cloud.ts';
 export {

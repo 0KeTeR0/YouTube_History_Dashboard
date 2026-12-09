@@ -6,16 +6,21 @@ import {
   type ClassRange,
   type Dimension,
   DURATION_CLASSES,
+  HIDDEN_SUBSCRIBERS,
   LIFESPAN_CLASSES,
   type PathKind,
   type Slice,
+  SUBSCRIBER_CLASSES,
+  VIEW_CLASSES,
 } from '../core/query/index.ts';
 import { badgeLabel } from './badges.tsx';
 import {
+  formatCompact,
   formatDay,
   formatHourRange,
   formatInstant,
   formatMonth,
+  formatNumber,
   formatStep,
   weekdayLabel,
 } from './format.ts';
@@ -27,6 +32,42 @@ export function channelName(dataset: Dataset, channelId: string): string {
 
 export function videoTitle(dataset: Dataset, videoId: string): string {
   return dataset.videos.find((video) => video.id === videoId)?.title ?? 'Vidéo disparue';
+}
+
+const languageNames = new Intl.DisplayNames(['fr'], { type: 'language', fallback: 'code' });
+
+/** "français", "anglais", "sans paroles" (zxx): the name of a language of the Data API (D-82). */
+export function languageName(code: string): string {
+  if (code === 'zxx') return 'sans paroles';
+  try {
+    return languageNames.of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** The French name of a YouTube category, by its id. */
+export function categoryName(dataset: Dataset, id: string): string {
+  return dataset.categories.find((category) => category.id === id)?.name ?? `Catégorie n° ${id}`;
+}
+
+/** The French label of a topic, by its id. */
+export function topicName(dataset: Dataset, id: string): string {
+  return dataset.topics.find((topic) => topic.id === id)?.label ?? id.replaceAll('_', ' ');
+}
+
+/** "moins de 1 000", "1 000 à 9 999", "100 millions ou plus": a closed range of counts. */
+function countPhrase(range: ClassRange): string {
+  if (range.min === null) return `moins de ${formatNumber((range.max as number) + 1)}`;
+  if (range.max === null) return `${formatNumber(range.min)} ou plus`;
+  return `${formatNumber(range.min)} à ${formatNumber(range.max)}`;
+}
+
+/** "< 1 k", "1 k–10 k", "≥ 10 M": short label of a closed range of counts. */
+function countLabel(range: ClassRange): string {
+  if (range.min === null) return `< ${formatCompact((range.max as number) + 1)}`;
+  if (range.max === null) return `≥ ${formatCompact(range.min)}`;
+  return `${formatCompact(range.min)}–${formatCompact(range.max + 1)}`;
 }
 
 export function sliceLabel(slice: Slice, dataset: Dataset): string {
@@ -67,6 +108,18 @@ export function sliceLabel(slice: Slice, dataset: Dataset): string {
       return lifespanPhrase(slice);
     case 'path':
       return PATH_LABELS[slice.how][1];
+    case 'category':
+      return `Catégorie « ${categoryName(dataset, slice.category)} »`;
+    case 'topic':
+      return `Sujet « ${topicName(dataset, slice.topic)} »`;
+    case 'language':
+      return slice.language === 'zxx' ? 'Vidéos sans paroles' : `Vidéos en ${languageName(slice.language)}`;
+    case 'views':
+      return `Vidéos de ${countPhrase(slice)} vues (aujourd'hui)`;
+    case 'subscribers':
+      return `Chaînes de ${countPhrase(slice)} abonnés (aujourd'hui)`;
+    case 'hidden':
+      return 'Chaînes aux abonnés masqués';
   }
 }
 
@@ -176,6 +229,10 @@ export function classLabel(dimension: Dimension, index: number): string {
       const range = BAR_CLASSES[index] as ClassRange;
       return `${range.min ?? 0}–${range.max ?? 100} %`;
     }
+    case 'views':
+      return countLabel(VIEW_CLASSES[index] as ClassRange);
+    case 'subscribers':
+      return index === HIDDEN_SUBSCRIBERS ? 'masqués' : countLabel(SUBSCRIBER_CLASSES[index] as ClassRange);
   }
 }
 

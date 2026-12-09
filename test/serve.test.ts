@@ -170,6 +170,13 @@ describe('npm start prepares the data, or falls back on the dataset already ther
       head: { format: 'yt-historian-backup', version: 2, createdAt: '2026-12-07T19:00:00.000Z' },
     },
     skipped: [],
+    api: {
+      mode: 'no-key',
+      budget: 2000,
+      run: null,
+      pending: { videos: 0, channels: 0, categories: 0, units: 0 },
+      quota: { day: '2026-12-07', units: 0, exhausted: false },
+    },
   } as unknown as IngestResult;
 
   it('reports the preparation and says when it rebuilds', async () => {
@@ -184,7 +191,7 @@ describe('npm start prepares the data, or falls back on the dataset already ther
       log: (line) => lines.push(line),
     });
     expect(outcome).toBe('fresh');
-    expect(lines.join('\n')).toContain('environ 2 s');
+    expect(lines.join('\n')).toContain('préparation du dataset (quelques secondes)');
     expect(lines.join('\n')).toContain('Rien à faire');
   });
 

@@ -1,5 +1,6 @@
 /**
- * Mon année YouTube (docs/05-CATALOGUE.md §8, P6): one page per calendar year, read as a story in five chapters.
+ * Mon année YouTube (docs/05-CATALOGUE.md §8, P6): one page per calendar year, read as a story in six chapters
+ * (the sixth, themes and languages, by the Data API, P7).
  * The year is the period of the side bar (D-74): when the period is a calendar year of the history, the page
  * tells it; otherwise it shows the hub, one card per year. Choosing a year (arrows, the years of the bar, a card)
  * sets the period, for every page; « Toutes » sets it back to everything. Every figure follows every filter and
@@ -10,8 +11,10 @@ import {
   type ChannelBadges,
   crushWall,
   historyYears,
+  labelDistribution,
   sameDays,
   selectViewings,
+  viewingsWithin,
   yearFacts,
   yearSpan,
   yearSummaries,
@@ -22,8 +25,10 @@ import {
   DiscoveriesChapter,
   FiguresChapter,
   RecordChapter,
+  ThemesChapter,
   YearBar,
   YearCard,
+  type YearThemes,
 } from '../figures/Year.tsx';
 import { useAppState, useData } from '../state/context.ts';
 import { pageInfo } from './pages.ts';
@@ -116,8 +121,28 @@ function YearStory(props: { year: number; years: readonly number[]; onYear: (yea
     return {
       current: sameAsYear ? facts : yearFacts(prepared, selection, watched, same.current),
       previous: yearFacts(prepared, before, watched, same.previous),
+      before,
     };
   }, [same, span, facts, prepared, watched, filters, year, today, selection]);
+  // Chapter 6: categories and languages of the year, and of the two years on their same days (D-84).
+  const themes = useMemo((): YearThemes | null => {
+    if (span === null) return null;
+    const of = (indices: Uint32Array) => ({
+      categories: labelDistribution(prepared, indices, watched, 'category'),
+      languages: labelDistribution(prepared, indices, watched, 'language'),
+    });
+    const whole = of(viewingsWithin(prepared, selection, span.range));
+    return {
+      ...whole,
+      compared:
+        compared === null || same === null
+          ? null
+          : {
+              current: of(viewingsWithin(prepared, selection, same.current)),
+              previous: of(viewingsWithin(prepared, compared.before, same.previous)),
+            },
+    };
+  }, [span, same, compared, prepared, selection, watched]);
   const crushes = useMemo(
     () => (span === null || facts === null ? [] : crushWall(prepared, badges, facts.rows, span.range)),
     [prepared, badges, facts, span],
@@ -172,6 +197,7 @@ function YearStory(props: { year: number; years: readonly number[]; onYear: (yea
           onYear={props.onYear}
         />
       )}
+      {themes === null ? null : <ThemesChapter span={span} same={same} themes={themes} />}
     </>
   );
 }

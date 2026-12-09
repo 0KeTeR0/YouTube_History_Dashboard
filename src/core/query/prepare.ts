@@ -37,8 +37,34 @@ export type PreparedDataset = {
    * and the other filters (01 §3, D-61); -1 for a channel without viewing.
    */
   channelDiscovery: Int32Array;
+  /**
+   * Data API (P7), read once per dataset: per video, what the API knows (0: nothing, gone or not asked yet; 1:
+   * unknown to the API; 2: found), its current views and likes (NaN unknown), its category (index into
+   * `dataset.categories`, -1 unknown), its language (index into `languages`, -1 unknown) and its topics
+   * (`videoTopics[videoTopicStart[v] .. videoTopicStart[v + 1])`, indices into `dataset.topics`).
+   */
+  videoApi: Uint8Array;
+  videoViews: Float64Array;
+  videoLikes: Float64Array;
+  videoCategory: Int32Array;
+  videoLanguage: Int32Array;
+  videoTopicStart: Int32Array;
+  videoTopics: Int32Array;
+  /** Language codes of the videos ('fr', 'en', 'zxx'…), sorted. */
+  languages: string[];
+  /**
+   * Per channel: what the API knows (as `videoApi`), its current subscribers (NaN unknown or hidden), whether
+   * they are hidden, and its catalogue (public videos today, NaN unknown).
+   */
+  channelApi: Uint8Array;
+  channelSubscribers: Float64Array;
+  channelHidden: Uint8Array;
+  channelVideoCount: Float64Array;
   videoIndexById: ReadonlyMap<string, number>;
   channelIndexById: ReadonlyMap<string, number>;
+  categoryIndexById: ReadonlyMap<string, number>;
+  topicIndexById: ReadonlyMap<string, number>;
+  languageIndexById: ReadonlyMap<string, number>;
   /**
    * Days covered by the history (D-50): from the first viewing to the local day of the backup (or the last
    * viewing, if later); null without any viewing.
@@ -80,6 +106,52 @@ export function prepareDataset(dataset: Dataset): PreparedDataset {
     videoChannel[index] = row.channel ?? -1;
     videoPublished[index] = row.publishedDayNum ?? Number.NaN;
   });
+  // Data API (P7).
+  const videoApi = new Uint8Array(videos.length);
+  const videoViews = new Float64Array(videos.length).fill(Number.NaN);
+  const videoLikes = new Float64Array(videos.length).fill(Number.NaN);
+  const videoCategory = new Int32Array(videos.length).fill(-1);
+  const videoLanguage = new Int32Array(videos.length).fill(-1);
+  const videoTopicStart = new Int32Array(videos.length + 1);
+  const languages = [
+    ...new Set(
+      videos.flatMap((row) =>
+        row.api?.found === true && row.api.language !== null ? [row.api.language] : [],
+      ),
+    ),
+  ].sort();
+  const languageIndexById = new Map(languages.map((code, index) => [code, index]));
+  let topicCount = 0;
+  for (const row of videos) if (row.api?.found === true) topicCount += row.api.topics.length;
+  const videoTopics = new Int32Array(topicCount);
+  let topicAt = 0;
+  videos.forEach((row, index) => {
+    videoTopicStart[index] = topicAt;
+    const api = row.api;
+    if (api === null) return;
+    videoApi[index] = api.found ? 2 : 1;
+    if (!api.found) return;
+    videoViews[index] = api.views ?? Number.NaN;
+    videoLikes[index] = api.likes ?? Number.NaN;
+    videoCategory[index] = api.category ?? -1;
+    videoLanguage[index] = api.language === null ? -1 : (languageIndexById.get(api.language) ?? -1);
+    for (const topic of api.topics) videoTopics[topicAt++] = topic;
+  });
+  videoTopicStart[videos.length] = topicAt;
+  const channelApi = new Uint8Array(channels.length);
+  const channelSubscribers = new Float64Array(channels.length).fill(Number.NaN);
+  const channelHidden = new Uint8Array(channels.length);
+  const channelVideoCount = new Float64Array(channels.length).fill(Number.NaN);
+  channels.forEach((row, index) => {
+    const api = row.api;
+    if (api === null) return;
+    channelApi[index] = api.found ? 2 : 1;
+    if (!api.found) return;
+    channelSubscribers[index] = api.subscribers ?? Number.NaN;
+    channelHidden[index] = api.hiddenSubscribers ? 1 : 0;
+    channelVideoCount[index] = api.videoCount ?? Number.NaN;
+  });
+
   const channelDiscovery = new Int32Array(channels.length).fill(-1);
   for (let index = 0; index < viewingCount; index++) {
     const channel = videoChannel[video[index] as number] as number;
@@ -118,8 +190,23 @@ export function prepareDataset(dataset: Dataset): PreparedDataset {
     videoChannel,
     videoPublished,
     channelDiscovery,
+    videoApi,
+    videoViews,
+    videoLikes,
+    videoCategory,
+    videoLanguage,
+    videoTopicStart,
+    videoTopics,
+    languages,
+    channelApi,
+    channelSubscribers,
+    channelHidden,
+    channelVideoCount,
     videoIndexById: new Map(videos.map((row, index) => [row.id, index])),
     channelIndexById: new Map(channels.map((row, index) => [row.id, index])),
+    categoryIndexById: new Map(dataset.categories.map((row, index) => [row.id, index])),
+    topicIndexById: new Map(dataset.topics.map((row, index) => [row.id, index])),
+    languageIndexById,
     history,
   };
 }

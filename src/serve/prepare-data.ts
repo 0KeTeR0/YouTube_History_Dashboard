@@ -24,7 +24,9 @@ export async function prepareData(deps: PrepareDataDeps): Promise<PrepareDataOut
   deps.log('Préparation : recherche de la dernière sauvegarde…');
   try {
     const result = await deps.runIngest(() =>
-      deps.log('Sauvegarde ou code changés : préparation du dataset (environ 2 s)…'),
+      deps.log(
+        'Sauvegarde, cache de la Data API ou code changés : préparation du dataset (quelques secondes)…',
+      ),
     );
     deps.log(ingestReportText(result, deps.datasetLabel));
     return 'fresh';

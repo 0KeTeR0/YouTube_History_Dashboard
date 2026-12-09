@@ -151,3 +151,8 @@ export function formatThreshold(days: number): string {
 /** "1 vidéo", "2 vidéos". */
 export const plural = (count: number, one: string, many: string) =>
   `${formatNumber(count)} ${count > 1 ? many : one}`;
+
+const compact = new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 });
+
+/** "1,2 M", "12,3 k", "850": a count of the Data API (views, subscribers). */
+export const formatCompact = (value: number) => compact.format(value);

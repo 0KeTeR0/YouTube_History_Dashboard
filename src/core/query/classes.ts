@@ -1,10 +1,12 @@
 /**
  * Classes of the distributions of the videos page (docs/05-CATALOGUE.md §7, D-64): duration of the videos, age
- * of a video when watched, bar of a viewing; and the distribution of a set of viewings over such classes, in
- * total and year by year. Each class is a range that a slice of the same kind designates (`duration`, `age`,
- * `bar`). Pure; numbers only (D-19).
+ * of a video when watched, bar of a viewing; with the Data API (P7, D-82), the current views of the video and
+ * the current subscribers of its channel; and the distribution of a set of viewings over such classes, in total
+ * and year by year. Each class is a range that a slice of the same kind designates (`duration`, `age`, `bar`,
+ * `views`, `subscribers`; the hidden subscribers: `hidden`). Pure; numbers only (D-19).
  */
 import type { PreparedDataset } from './prepare.ts';
+import type { Slice } from './slice.ts';
 
 /** A range of values: `min` excluded and `max` included for durations and bars; both included for ages. */
 export type ClassRange = { min: number | null; max: number | null };
@@ -45,6 +47,33 @@ export const AGE_CLASSES: readonly ClassRange[] = [
   { min: 1827, max: null },
 ];
 
+/** Current views of a video (Data API), both bounds included: by powers of ten, from 1 000 to 100 million. */
+export const VIEW_CLASSES: readonly ClassRange[] = [
+  { min: null, max: 999 },
+  { min: 1000, max: 9999 },
+  { min: 10_000, max: 99_999 },
+  { min: 100_000, max: 999_999 },
+  { min: 1_000_000, max: 9_999_999 },
+  { min: 10_000_000, max: 99_999_999 },
+  { min: 100_000_000, max: null },
+];
+
+/**
+ * Current subscribers of a channel (Data API), both bounds included, by powers of ten from 1 000 to 10 million;
+ * then the channels whose subscribers are hidden, a class apart (D-82; its range is never read).
+ */
+export const SUBSCRIBER_CLASSES: readonly ClassRange[] = [
+  { min: null, max: 999 },
+  { min: 1000, max: 9999 },
+  { min: 10_000, max: 99_999 },
+  { min: 100_000, max: 999_999 },
+  { min: 1_000_000, max: 9_999_999 },
+  { min: 10_000_000, max: null },
+  { min: null, max: null },
+];
+/** Index of the class of the hidden subscribers. */
+export const HIDDEN_SUBSCRIBERS = SUBSCRIBER_CLASSES.length - 1;
+
 /** Bars, `min` < bar ≤ `max`, by tens: "10 %" means from 0 to 10 % (01 §3). */
 export const BAR_CLASSES: readonly ClassRange[] = Array.from({ length: 10 }, (_, index) => ({
   min: index === 0 ? null : index * 10,
@@ -82,14 +111,51 @@ export function barClass(bar: number): number {
   return Math.min(9, Math.max(0, Math.ceil(bar / 10) - 1));
 }
 
-/** What a distribution sorts: the duration of the viewed video, its age at viewing, or the bar of the viewing. */
-export type Dimension = 'duration' | 'age' | 'bar';
+/** Index of the class of a count (views, subscribers) among closed integer ranges ending with an open one. */
+function countClass(classes: readonly ClassRange[], last: number, value: number): number {
+  for (let index = 0; index < last; index++) {
+    if (value <= ((classes[index] as ClassRange).max as number)) return index;
+  }
+  return last;
+}
+
+/** Index of the class of a number of views. */
+export const viewClass = (views: number) => countClass(VIEW_CLASSES, VIEW_CLASSES.length - 1, views);
+
+/** Index of the class of a number of subscribers (not hidden). */
+export const subscriberClass = (subscribers: number) =>
+  countClass(SUBSCRIBER_CLASSES, HIDDEN_SUBSCRIBERS - 1, subscribers);
+
+/** The class of the subscribers of a channel: hidden apart, -1 when unknown. */
+export function channelSubscriberClass(prepared: PreparedDataset, channel: number): number {
+  if (channel < 0) return -1;
+  if (prepared.channelHidden[channel] === 1) return HIDDEN_SUBSCRIBERS;
+  const subscribers = prepared.channelSubscribers[channel] as number;
+  return Number.isNaN(subscribers) ? -1 : subscriberClass(subscribers);
+}
+
+/**
+ * What a distribution sorts: the duration of the viewed video, its age at viewing, the bar of the viewing, the
+ * current views of the video, the current subscribers of its channel.
+ */
+export type Dimension = 'duration' | 'age' | 'bar' | 'views' | 'subscribers';
 
 export const CLASSES: Record<Dimension, readonly ClassRange[]> = {
   duration: DURATION_CLASSES,
   age: AGE_CLASSES,
   bar: BAR_CLASSES,
+  views: VIEW_CLASSES,
+  subscribers: SUBSCRIBER_CLASSES,
 };
+
+/** The slice of class `index` of a dimension (the hidden subscribers: their own slice). */
+export function classSlice(dimension: Dimension, index: number): Slice | null {
+  const range = CLASSES[dimension][index];
+  if (range === undefined) return null;
+  if (dimension === 'subscribers' && index === HIDDEN_SUBSCRIBERS)
+    return { kind: 'hidden', what: 'subscribers' };
+  return { kind: dimension, min: range.min, max: range.max } as Slice;
+}
 
 /**
  * The class of each viewing of `indices` for a dimension (index-aligned with `indices`); -1 when it has none
@@ -97,13 +163,18 @@ export const CLASSES: Record<Dimension, readonly ClassRange[]> = {
  */
 function classesOf(prepared: PreparedDataset, indices: Uint32Array, dimension: Dimension): Int8Array {
   const classes = new Int8Array(indices.length);
-  const { video, videoDuration, videoPublished, dayNum, bar } = prepared;
+  const { video, videoDuration, videoPublished, dayNum, bar, videoViews, videoChannel } = prepared;
   for (let position = 0; position < indices.length; position++) {
     const index = indices[position] as number;
     let k = -1;
     if (dimension === 'bar') {
       const value = bar[index] as number;
       if (!Number.isNaN(value)) k = barClass(value);
+    } else if (dimension === 'views') {
+      const views = videoViews[video[index] as number] as number;
+      if (!Number.isNaN(views)) k = viewClass(views);
+    } else if (dimension === 'subscribers') {
+      k = channelSubscriberClass(prepared, videoChannel[video[index] as number] as number);
     } else if (dimension === 'duration') {
       const seconds = videoDuration[video[index] as number] as number;
       if (!Number.isNaN(seconds)) k = durationClass(seconds);
