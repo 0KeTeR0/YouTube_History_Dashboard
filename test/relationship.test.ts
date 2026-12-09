@@ -28,6 +28,7 @@ import {
   type Period,
 } from '../src/core/settings.ts';
 import { dayNumOf } from '../src/core/time.ts';
+import { html } from '../src/ui/charts/html.ts';
 import {
   FIDELITY_GROUPS,
   FIDELITY_SIZES,
@@ -322,7 +323,13 @@ describe('drawing loyal or passing (D-72)', () => {
     expect(series[seriesOf(0)]).toMatchObject({ group: 'other', size: 5 });
     expect(series[seriesOf(1)]).toMatchObject({ group: 'both', size: 26 });
     expect(series[seriesOf(2)]).toMatchObject({ group: 'other', size: 13 });
-    const option = fidelityOption({ theme: 'light', points, series, maxYears: 3, tooltip: (i) => `#${i}` });
+    const option = fidelityOption({
+      theme: 'light',
+      points,
+      series,
+      maxYears: 3,
+      tooltip: (i) => html`#${i}`,
+    });
     const drawn = option.series as { largeThreshold: number; data: number[][] }[];
     expect(drawn).toHaveLength(series.length);
     // An empty series stays out of the "large" mode.

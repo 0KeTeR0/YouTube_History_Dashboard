@@ -20,6 +20,7 @@ import {
   selectionKeyFigures,
 } from '../../core/query/index.ts';
 import { Chart } from '../charts/Chart.tsx';
+import { html, NO_HTML } from '../charts/html.ts';
 import { barOption } from '../charts/options.ts';
 import { LogoCloud } from '../figures/LogoCloud.tsx';
 import {
@@ -223,8 +224,8 @@ export function Overview() {
         axisLabel: (value) => `${formatNumber(value)} h`,
         tooltip: (index) => {
           const entry = byYear[index];
-          if (entry === undefined) return '';
-          return `<b>${entry.year}</b><br/>${formatWatched(entry.figures.watchedS)} · ${plural(entry.figures.viewings, 'visionnage', 'visionnages')}<br/>${plural(entry.figures.videos, 'vidéo', 'vidéos')} · ${plural(entry.figures.channels, 'chaîne', 'chaînes')}`;
+          if (entry === undefined) return NO_HTML;
+          return html`<b>${entry.year}</b><br/>${formatWatched(entry.figures.watchedS)} · ${plural(entry.figures.viewings, 'visionnage', 'visionnages')}<br/>${plural(entry.figures.videos, 'vidéo', 'vidéos')} · ${plural(entry.figures.channels, 'chaîne', 'chaînes')}`;
         },
       }),
     [byYear],

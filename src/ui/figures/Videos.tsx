@@ -22,6 +22,7 @@ import {
 } from '../../core/query/index.ts';
 import { Chart } from '../charts/Chart.tsx';
 import { categoryBarsOption, hourMapOption } from '../charts/hour-options.ts';
+import { html } from '../charts/html.ts';
 import { CHART_COLORS } from '../charts/themes.ts';
 import { Segmented } from '../components/controls.tsx';
 import {
@@ -275,7 +276,7 @@ export function DistributionCard(props: { distribution: Distribution; median?: s
       colors,
       labelRotate: 30,
       tooltip: (k) =>
-        `<b>${labels[k] ?? ''}</b><br/>${formatDecimal(shares[k] ?? 0)} % ${
+        html`<b>${labels[k] ?? ''}</b><br/>${formatDecimal(shares[k] ?? 0)} % ${
           metric === 'videos' ? 'des visionnages' : 'du temps regardé'
         }<br/>${plural(distribution.viewings[k] as number, 'visionnage', 'visionnages')} · ${formatWatched(distribution.watchedS[k] as number)}`,
     });
@@ -309,10 +310,10 @@ export function DistributionCard(props: { distribution: Distribution; median?: s
         const row = Math.floor(index / count);
         const k = index % count;
         const viewings = byYear.viewings[index] as number;
-        return `<b>${years[row]} · ${labels[k] ?? ''}</b><br/>${
+        return html`<b>${years[row] ?? ''} · ${labels[k] ?? ''}</b><br/>${
           viewings === 0
             ? 'aucun visionnage'
-            : `${formatDecimal((cells[index] ?? 0) * 100)} % ${
+            : html`${formatDecimal((cells[index] ?? 0) * 100)} % ${
                 metric === 'videos' ? 'des visionnages' : 'du temps regardé'
               } de l'année<br/>${plural(viewings, 'visionnage', 'visionnages')} · ${formatWatched(byYear.watchedS[index] as number)}`
         }`;

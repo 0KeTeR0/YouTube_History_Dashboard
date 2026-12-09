@@ -26,6 +26,7 @@ import {
   topChannels,
 } from '../../core/query/index.ts';
 import { Chart } from '../charts/Chart.tsx';
+import { type Html, html, NO_HTML } from '../charts/html.ts';
 import { CHART_COLORS } from '../charts/themes.ts';
 import { calendarOption } from '../charts/time-options.ts';
 import { Segmented } from '../components/controls.tsx';
@@ -46,20 +47,20 @@ const keyOf = (window: CalendarWindow) => (window.kind === 'last12' ? 'last12' :
 const titleOf = (window: CalendarWindow) =>
   window.kind === 'last12' ? '12 derniers mois' : String(window.year);
 
-function dayTooltip(day: CalendarDay | undefined): string {
-  if (day === undefined) return '';
-  const title = `<b>${formatLongDay(day.dayNum)}</b><br/>`;
+function dayTooltip(day: CalendarDay | undefined): Html {
+  if (day === undefined) return NO_HTML;
+  const title = html`<b>${formatLongDay(day.dayNum)}</b><br/>`;
   switch (day.state) {
     case 'before':
-      return `${title}avant le premier visionnage de l'historique`;
+      return html`${title}avant le premier visionnage de l'historique`;
     case 'after':
-      return `${title}après la sauvegarde`;
+      return html`${title}après la sauvegarde`;
     case 'out':
-      return `${title}hors période`;
+      return html`${title}hors période`;
     case 'in':
       return day.viewings === 0
-        ? `${title}aucun visionnage`
-        : `${title}${plural(day.viewings, 'vidéo', 'vidéos')} · ${formatWatched(day.watchedS)}`;
+        ? html`${title}aucun visionnage`
+        : html`${title}${plural(day.viewings, 'vidéo', 'vidéos')} · ${formatWatched(day.watchedS)}`;
   }
 }
 

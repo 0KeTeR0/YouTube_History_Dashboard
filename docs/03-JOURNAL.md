@@ -685,3 +685,75 @@ Points ouverts pour la suite :
   les pages qui les lisent quand la méthode du temps regardé change.
 - `.claude/launch.json` : toujours ni ignoré ni commité.
 - Consignes P7 et P8 : à relire après la revue de chaque phase.
+
+## 2026-12-09 — P6 — rétrospective annuelle
+
+Branche / commits : `feat/p6-retrospective` (depuis `86aa9b0`, la consigne de P6) : le correctif des infobulles
+à part (`fix`), un commit de code et de tests, un commit de documentation ; fusion `--no-ff` dans `main` en
+local, **pas poussée** (D-32).
+
+Fait :
+- Correctif d'abord (point ouvert de P5) : `charts/html.ts` donne `escapeHtml` et une étiquette `html` qui
+  échappe tout ce qu'elle insère sauf ce qu'elle a déjà construit ; les fabriques d'options exigent ce type pour
+  chaque infobulle, si bien qu'un nom inséré sans échappement ne compile plus (D-73). Tests : un nom de chaîne
+  fait de balises et d'entités s'affiche tel quel dans trois infobulles.
+- Avant de coder, mesures sur ma sauvegarde (`private/`), propositions et maquette (valeurs inventées), validées
+  en entier : la rétrospective est la période (D-74), comparaison sur les mêmes jours (D-75), cinq chapitres et
+  « Mois par mois » (D-76).
+- Couche de requêtes : `query/year.ts` compose les calculs des autres pages (chiffres clés, moyennes, lignes des
+  chaînes, série quotidienne, jours records, découvertes, concentration, timeline) sur les visionnages d'une
+  plage de jours ; y ajoute les années de l'historique, les mêmes jours de deux années (29 février compris), les
+  mouvements du top (nouvelle, de retour, rang), les sorties, la chaîne d'un jour record, le plus beau départ et
+  le sommaire. Le dataset, les réglages et les tranches ne changent pas.
+- Page « Mon année » : barre d'année qui reste en haut (flèches, années, « Toutes »), les cinq chapitres de
+  cartes, chaque élément cliquable ; sommaire en cartes quand la période n'est pas une année. Choisir une année
+  passe par `setFilters`, donc par la pastille de la période et la mesure de chaque changement. La tuile d'un
+  coup de foudre est celle du mur de « Ma relation », sortie en composant. Le README décrit la page.
+- Tests (32 de plus, 481 en tout) : un historique synthétique de quatre années (`test/fixtures/p6.ts`), la
+  première partielle, la dernière en cours, une année bissextile ; années, mêmes jours, visionnages d'une plage ;
+  faits de chaque année égaux aux calculs des autres pages, avec et sans filtre de durée ; comparaison sur les
+  mêmes jours, mouvements, sorties, chaîne du jour record, plus beau départ, sommaire. Interface : sommaire et
+  bandeau d'une année hors de l'historique ; tuiles de l'année égales à celles de la vue d'ensemble pour la même
+  période, filtre compris ; jour record et n° 1 égaux à ceux des autres pages ; première année, année en cours,
+  années entières ; mouvements et sorties ; plus beau départ ; mois par mois ; navigation (flèches, années,
+  « Toutes », année d'avant du tableau) ; tranches ouvertes par chaque élément.
+- En réel, sur ma sauvegarde (serveur de développement dans le navigateur intégré, thèmes sombre et clair ;
+  build de `npm start` dans Chrome sans interface à 1 500 et 1 100 px) : chaque année de l'historique a sa page,
+  ses cinq chapitres et son graphique ; ses chiffres clés sont égaux à ceux de la vue d'ensemble pour la même
+  période ; première année et année en cours signalées et comparées comme prévu, la seconde année sur les jours
+  de la première ; plus beau départ dans les années sans ⚡ ; clics d'une tuile, d'une chaîne du top et d'un jour
+  record vers les bonnes tranches ; aucune exception dans la console.
+- Mesure (`private/p6-measure.ts`, Chrome sans interface, build de `npm start`, à 1 500 et 1 100 px) : sur le
+  sommaire, sur une année (filtres et réglages) et d'une année à l'autre, médianes autour du quart de la cible,
+  aucun échantillon au-delà ; vue d'ensemble et « Ma relation » mesurées en témoin, sous la cible (« Ma
+  relation » la frôle au pire, comme en P5).
+
+Problèmes rencontrés (et résolution ou contournement) :
+- Le type plus strict des infobulles a révélé deux insertions de valeurs possiblement absentes : remplacées par
+  une chaîne vide.
+- La première maquette reprenait des chiffres de la mesure : remplacés par des valeurs inventées avant de la
+  montrer (D-25).
+- Un test d'interface comparait d'abord la page de l'année avec elle-même : il lisait les tuiles avant que la
+  vue d'ensemble ne soit dessinée. Il attend maintenant le changement de page.
+- Vu en réel et corrigé : « comparée à les mêmes jours » (contraction oubliée) ; des lignes vides et des
+  étiquettes « nouvelle » sur toutes les chaînes de la première année, où rien n'est comparé ; une chaîne sortie
+  du top et pas vue dans l'année ouvrait une liste vide : elle ouvre sa fiche.
+- Le test de la coque attendait l'annonce « arrive en P6 » : il suit maintenant la page de P7.
+
+Décisions : D-73 à D-76.
+
+Non vérifié en réel :
+- La fenêtre de Chrome ouverte par `npm start` : vu dans le navigateur intégré et dans Chrome sans interface,
+  mesuré sans interface, comme en P2 à P5.
+- Les clics des mois, des découvertes, des ⚡ et du plus beau départ n'ont pas été refaits à la main : les
+  tranches qu'ils ouvrent sont testées.
+- Les largeurs sous 1 100 px (la page passe sur une colonne, non mesurée).
+- La CI GitHub (rien n'est poussé).
+
+Points ouverts pour la suite :
+- P7 : les thèmes et les langues d'une année pourraient rejoindre la rétrospective.
+- Ouverts par P2 à P5, toujours à décider : script de mesure comme outil du dépôt (P6 en recopie encore un dans
+  `private/`) ; logos ronds dans les étiquettes d'ECharts ; un seul avertissement de couverture sur « Le
+  temps » ; ne dessiner que les figures visibles si une page approche des 200 ms ; badges recalculés sur toutes
+  les pages qui les lisent quand la méthode du temps regardé change.
+- `.claude/launch.json` : toujours ni ignoré ni commité.

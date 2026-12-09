@@ -56,8 +56,9 @@ export const PAGE_INFO: readonly PageInfo[] = [
     id: 'year',
     tab: 'Mon année',
     title: 'Mon année YouTube',
-    description: 'Une rétrospective par année : chiffres clés, top chaînes, jour record, découvertes.',
-    phase: 'P6',
+    description:
+      'Une rétrospective par année civile : chiffres clés, top chaînes, jour record, mois par mois, découvertes et coups de foudre, comparés à l’année d’avant.',
+    phase: null,
   },
   {
     id: 'topics',

@@ -15,6 +15,7 @@ import {
 } from '../../core/query/index.ts';
 import { DAY_MS } from '../../core/time.ts';
 import type { ChartOption } from './Chart.tsx';
+import type { Html } from './html.ts';
 import { logoStyles, richText } from './options.ts';
 import type { CHART_COLORS } from './themes.ts';
 
@@ -43,7 +44,7 @@ export function calendarOption(props: {
   /** Diameter of the dots, below the width of a cell. */
   dotSize: number;
   colors: Colors;
-  tooltip: (index: number) => string;
+  tooltip: (index: number) => Html;
 }): ChartOption {
   const { colors } = props;
   const step = Math.min(40, 1200 / Math.max(1, props.marked.length));
@@ -53,7 +54,7 @@ export function calendarOption(props: {
       trigger: 'item',
       formatter: (params: unknown) => {
         const { seriesIndex, dataIndex } = params as { seriesIndex: number; dataIndex: number };
-        return seriesIndex === 0 ? props.tooltip(dataIndex) : '';
+        return seriesIndex === 0 ? props.tooltip(dataIndex).html : '';
       },
     },
     visualMap: {
@@ -115,7 +116,7 @@ export function timelineOption(props: {
   buckets: TimelineBucket[];
   granularity: Granularity;
   colors: Colors;
-  tooltip: (index: number) => string;
+  tooltip: (index: number) => Html;
   hoursLabel: (hours: number) => string;
   countLabel: (count: number) => string;
 }): ChartOption {
@@ -138,7 +139,7 @@ export function timelineOption(props: {
       axisPointer: { type: 'shadow' },
       formatter: (params: unknown) => {
         const first = (Array.isArray(params) ? params[0] : params) as { dataIndex: number } | undefined;
-        return first === undefined ? '' : props.tooltip(first.dataIndex);
+        return first === undefined ? '' : props.tooltip(first.dataIndex).html;
       },
     },
     axisPointer: { link: [{ xAxisIndex: 'all' }] },

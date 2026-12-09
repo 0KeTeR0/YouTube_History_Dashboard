@@ -15,6 +15,7 @@ import {
 } from '../../core/query/index.ts';
 import { BADGE_INFO, badgeReason, badgesBasis } from '../badges.tsx';
 import { Chart } from '../charts/Chart.tsx';
+import { html } from '../charts/html.ts';
 import { storyOption } from '../charts/relationship-options.ts';
 import { formatMonth, formatWatched, plural } from '../format.ts';
 import { useAppState, useData } from '../state/context.ts';
@@ -55,7 +56,7 @@ export function StoryBlock(props: { channel: number; channelId: string }) {
       inPeriod,
       tooltip: (offset) => {
         const { year, month } = monthOf(months.first + offset);
-        return `<b>${formatMonth(year, month)}</b><br/>${plural(months.viewings[offset] ?? 0, 'visionnage', 'visionnages')} · ${formatWatched(months.watchedS[offset] ?? 0)}${inPeriod[offset] ? '' : '<br/>hors de la période'}`;
+        return html`<b>${formatMonth(year, month)}</b><br/>${plural(months.viewings[offset] ?? 0, 'visionnage', 'visionnages')} · ${formatWatched(months.watchedS[offset] ?? 0)}${inPeriod[offset] ? '' : html`<br/>hors de la période`}`;
       },
     });
   }, [months, range, theme]);

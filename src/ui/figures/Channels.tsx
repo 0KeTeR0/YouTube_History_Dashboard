@@ -27,6 +27,7 @@ import { BadgeIcons } from '../badges.tsx';
 import { Chart } from '../charts/Chart.tsx';
 import { type RetentionPoint, retentionOption } from '../charts/channel-options.ts';
 import { categoryBarsOption } from '../charts/hour-options.ts';
+import { html, NO_HTML } from '../charts/html.ts';
 import { CHART_COLORS } from '../charts/themes.ts';
 import {
   formatDayNum,
@@ -56,13 +57,25 @@ function useChannel(): (row: ChannelRow) => DatasetChannel {
 
 const channelSlice = (channel: DatasetChannel): Slice => ({ kind: 'channel', channelId: channel.id });
 
-/** A channel as a button: its logo, its name, its badges and a note; a click details it. */
-export function ChannelButton(props: { channel: DatasetChannel; note: string; slices: Slice[] }) {
+/**
+ * A channel as a button: its logo, its name, its badges and a note; a click details its slices, or opens its card
+ * when there are none (a channel with no viewing in them).
+ */
+export function ChannelButton(props: { channel: DatasetChannel; note: string; slices: Slice[] | null }) {
+  const state = useAppState();
   const detail = useDetail();
   const { prepared } = useData();
   const index = prepared.channelIndexById.get(props.channel.id);
   return (
-    <button type="button" class="channel-button" onClick={() => detail(props.slices)}>
+    <button
+      type="button"
+      class="channel-button"
+      onClick={() =>
+        props.slices === null
+          ? state.openPanel({ kind: 'channel', channelId: props.channel.id })
+          : detail(props.slices)
+      }
+    >
       <Avatar channel={props.channel} />
       <span class="name">{props.channel.name ?? 'Chaîne sans nom'}</span>
       {index === undefined ? null : <BadgeIcons channel={index} max={4} />}
@@ -195,12 +208,12 @@ export function DiscoveriesCard(props: { discoveries: Discoveries | null }) {
       colors,
       tooltip: (index) => {
         const entry = years[index];
-        if (entry === undefined) return '';
+        if (entry === undefined) return NO_HTML;
         const whole = entry.range.to - entry.range.from >= 364;
-        return `<b>${entry.year}</b><br/>${plural(entry.channels, 'chaîne découverte', 'chaînes découvertes')}${
+        return html`<b>${entry.year}</b><br/>${plural(entry.channels, 'chaîne découverte', 'chaînes découvertes')}${
           whole
             ? ''
-            : `<br/>du ${formatDayNum(entry.range.from)} au ${formatDayNum(entry.range.to)} (dans la période)`
+            : html`<br/>du ${formatDayNum(entry.range.from)} au ${formatDayNum(entry.range.to)} (dans la période)`
         }`;
       },
     });
@@ -356,10 +369,10 @@ export function RetentionCard(props: { rows: readonly ChannelRow[]; retention: R
       colors,
       tooltip: (seriesIndex, dataIndex) => {
         const row = (seriesIndex === 1 ? points.counted : points.few)[dataIndex];
-        if (row === undefined) return '';
+        if (row === undefined) return NO_HTML;
         const value = Math.round(completion(row) as number);
-        return `<b>${channelOf(row).name ?? 'Chaîne sans nom'}</b><br/>complétion ${formatPercent(value)} sur ${plural(row.bars, 'barre', 'barres')}${
-          seriesIndex === 1 ? '' : `<br/>moins de ${settings.minBars} barres : ne compte pas`
+        return html`<b>${channelOf(row).name ?? 'Chaîne sans nom'}</b><br/>complétion ${formatPercent(value)} sur ${plural(row.bars, 'barre', 'barres')}${
+          seriesIndex === 1 ? '' : html`<br/>moins de ${settings.minBars} barres : ne compte pas`
         }`;
       },
     });
@@ -448,8 +461,8 @@ export function ConcentrationCard(props: {
         colors,
         tooltip: (index) => {
           const entry = byYear[index];
-          if (entry === undefined) return '';
-          return `<b>${entry.year}</b><br/>${
+          if (entry === undefined) return NO_HTML;
+          return html`<b>${entry.year}</b><br/>${
             entry.share === null ? '—' : formatPercent(Math.round(entry.share * 100))
           } du temps regardé va aux 10 premières chaînes<br/>${formatWatched(entry.topWatchedS)} sur ${formatWatched(entry.watchedS)} · ${plural(entry.channels, 'chaîne', 'chaînes')} cette année-là`;
         },

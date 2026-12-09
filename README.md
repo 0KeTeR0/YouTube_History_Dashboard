@@ -71,6 +71,11 @@ Dans le tableau de bord :
   pourquoi), le mur des coups de foudre, fidélité ou passade, les ères, les anciennes et nouvelles amours, la
   durée de vie des relations et comment je découvre les chaînes. Les badges apparaissent aussi partout où une
   chaîne apparaît, et la fiche d'une chaîne commence par son histoire ;
+- **Mon année** raconte une année civile en cinq chapitres : chiffres clés, chaînes de l'année (et leur rang
+  l'année d'avant), jour record et mois par mois, découvertes et coups de foudre, comparaison à l'année d'avant
+  sur les mêmes jours (l'année en cours jusqu'au jour de la sauvegarde). L'année montrée est la **période** de la
+  barre latérale : choisir une année (flèches, années du haut, cartes du sommaire) règle la période de toutes les
+  pages, « Toutes » la remet à « Tout » et montre le sommaire des années ;
 - l'adresse de la page (fragment après `#`) garde la page et le panneau ouverts : Précédent et F5 les
   retrouvent.
 
