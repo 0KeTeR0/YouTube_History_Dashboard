@@ -3,6 +3,7 @@
  * hour × day map, whose colour levels are those of the activity calendar (D-53).
  */
 import type { ChartOption } from './Chart.tsx';
+import type { Html } from './html.ts';
 import type { CHART_COLORS } from './themes.ts';
 
 type Colors = (typeof CHART_COLORS)['light'];
@@ -14,7 +15,7 @@ export function categoryBarsOption(props: {
   /** Name of the value axis. */
   name: string;
   valueLabel: (value: number) => string;
-  tooltip: (index: number) => string;
+  tooltip: (index: number) => Html;
   colors: Colors;
   /** Category labels slanted by this angle, all shown (long labels, e.g. classes). */
   labelRotate?: number;
@@ -27,7 +28,7 @@ export function categoryBarsOption(props: {
       axisPointer: { type: 'shadow' },
       formatter: (params: unknown) => {
         const first = (Array.isArray(params) ? params[0] : params) as { dataIndex: number } | undefined;
-        return first === undefined ? '' : props.tooltip(first.dataIndex);
+        return first === undefined ? '' : props.tooltip(first.dataIndex).html;
       },
     },
     grid: { left: 52, right: 12, top: 30, bottom: rotate === 0 ? 26 : 52 },
@@ -65,7 +66,7 @@ export function hourMapOption(props: {
   days: string[];
   /** Level of each cell (0 none, 1 to 4), row-major: row × hours + column. */
   levels: number[];
-  tooltip: (index: number) => string;
+  tooltip: (index: number) => Html;
   colors: Colors;
   /** Column labels slanted by this angle, all shown (long labels, e.g. classes). */
   labelRotate?: number;
@@ -77,7 +78,7 @@ export function hourMapOption(props: {
     animationDuration: 300,
     tooltip: {
       trigger: 'item',
-      formatter: (params: unknown) => props.tooltip((params as { dataIndex: number }).dataIndex),
+      formatter: (params: unknown) => props.tooltip((params as { dataIndex: number }).dataIndex).html,
     },
     grid: { left: 82, right: 12, top: 6, bottom: rotate === 0 ? 26 : 52 },
     xAxis: {

@@ -21,6 +21,7 @@ import {
 } from '../../core/query/index.ts';
 import { BadgeIcons, badgeEmojis, badgeNames } from '../badges.tsx';
 import { Chart } from '../charts/Chart.tsx';
+import { html, NO_HTML } from '../charts/html.ts';
 import { rankingOption } from '../charts/options.ts';
 import { Segmented } from '../components/controls.tsx';
 import { formatNumber, formatWatched, plural } from '../format.ts';
@@ -198,10 +199,10 @@ export function LogoCloud(props: { range: DayRange | null }) {
         valueLabel: (value) => (metric === 'watched' ? `${formatNumber(value)} h` : formatNumber(value)),
         tooltip: (index) => {
           const row = rows[index];
-          if (row === undefined) return '';
+          if (row === undefined) return NO_HTML;
           const names = badgeNames(badges, row.channel);
-          return `<b>${index + 1}. ${dataset.channels[row.channel]?.name ?? 'Chaîne sans nom'}</b><br/>${rowText(row)}${
-            names === '' ? '' : `<br/>${badgeEmojis(badges, row.channel)} ${names}`
+          return html`<b>${index + 1}. ${dataset.channels[row.channel]?.name ?? 'Chaîne sans nom'}</b><br/>${rowText(row)}${
+            names === '' ? '' : html`<br/>${badgeEmojis(badges, row.channel)} ${names}`
           }`;
         },
       }),

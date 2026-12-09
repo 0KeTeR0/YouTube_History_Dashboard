@@ -14,6 +14,7 @@ import {
   timelineBuckets,
 } from '../../core/query/index.ts';
 import { Chart } from '../charts/Chart.tsx';
+import { html, NO_HTML } from '../charts/html.ts';
 import { CHART_COLORS } from '../charts/themes.ts';
 import { timelineOption } from '../charts/time-options.ts';
 import { Segmented } from '../components/controls.tsx';
@@ -63,8 +64,8 @@ export function TimelineCard(props: { daily: DailySeries | null }) {
         countLabel: formatNumber,
         tooltip: (index) => {
           const bucket = buckets[index];
-          if (bucket === undefined) return '';
-          return `<b>${bucketTitle(bucket, granularity)}</b><br/>${formatWatched(bucket.watchedS)} · ${plural(bucket.viewings, 'vidéo', 'vidéos')}`;
+          if (bucket === undefined) return NO_HTML;
+          return html`<b>${bucketTitle(bucket, granularity)}</b><br/>${formatWatched(bucket.watchedS)} · ${plural(bucket.viewings, 'vidéo', 'vidéos')}`;
         },
       }),
     [buckets, granularity, colors],

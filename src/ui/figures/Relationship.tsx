@@ -33,6 +33,7 @@ import {
 } from '../../core/query/index.ts';
 import { BADGE_INFO, badgeDefinition, badgeNames, badgesBasis, channelNameOf } from '../badges.tsx';
 import { Chart } from '../charts/Chart.tsx';
+import { html, NO_HTML } from '../charts/html.ts';
 import {
   type FidelityPoint,
   fidelityOption,
@@ -256,9 +257,9 @@ export function FidelityCard(props: {
         series,
         tooltip: (index) => {
           const facts = points[index];
-          if (facts === undefined) return '';
+          if (facts === undefined) return NO_HTML;
           const names = badgeNames(badges, facts.row.channel);
-          return `<b>${channelNameOf(dataset, facts.row.channel)}</b><br/>${plural(facts.years, 'année', 'années')} · ${plural(facts.row.viewings, 'visionnage', 'visionnages')} · ${formatWatched(facts.row.watchedS)}<br/>de ${formatDayNum(facts.discovery)} à ${formatDayNum(facts.last)}${names === '' ? '' : `<br/>${names}`}`;
+          return html`<b>${channelNameOf(dataset, facts.row.channel)}</b><br/>${plural(facts.years, 'année', 'années')} · ${plural(facts.row.viewings, 'visionnage', 'visionnages')} · ${formatWatched(facts.row.watchedS)}<br/>de ${formatDayNum(facts.discovery)} à ${formatDayNum(facts.last)}${names === '' ? '' : html`<br/>${names}`}`;
         },
       }),
     };
@@ -439,7 +440,7 @@ export function LovesCard(props: { loves: Loves }) {
           const total = row.reduce((sum, value) => sum + value, 0);
           const value = row[column] ?? 0;
           const text = metric === 'watched' ? formatWatched(value) : plural(value, 'vidéo', 'vidéos');
-          return `<b>${loves.years[yearIndex]}</b> · chaînes découvertes en ${loves.discoveryYears[column]}<br/>${text}, ${percent(value, total)} de l'année`;
+          return html`<b>${loves.years[yearIndex] ?? ''}</b> · chaînes découvertes en ${loves.discoveryYears[column] ?? ''}<br/>${text}, ${percent(value, total)} de l'année`;
         },
       }),
     [loves, metric, table, theme],
@@ -514,7 +515,7 @@ export function LifespanCard(props: { lifespans: Lifespans; badges: ChannelBadge
         series: [{ name: 'chaînes', values: lifespans.classes, color: CHART_COLORS[theme].series }],
         valueLabel: (value) => formatNumber(value),
         tooltip: (index) =>
-          `<b>${lifespanLabel(index)}</b><br/>${plural(lifespans.classes[index] ?? 0, 'chaîne', 'chaînes')}, ${percent(lifespans.classes[index] ?? 0, lifespans.channels)}`,
+          html`<b>${lifespanLabel(index)}</b><br/>${plural(lifespans.classes[index] ?? 0, 'chaîne', 'chaînes')}, ${percent(lifespans.classes[index] ?? 0, lifespans.channels)}`,
       }),
     [lifespans, theme],
   );
@@ -612,10 +613,10 @@ export function DiscoveryCard(props: { figure: DiscoveryFigure; range: DayRange 
       tooltip: (index, series) => {
         const entry = figure.byYear[index];
         const kind = kinds[series];
-        if (entry === undefined || kind === undefined) return '';
+        if (entry === undefined || kind === undefined) return NO_HTML;
         const count = entry.byKind[PATH_KINDS.indexOf(kind)] ?? 0;
         const total = entry.byKind.reduce((sum, value) => sum + value, 0);
-        return `<b>${entry.year}</b> · ${PATH_LABELS[kind][0]}<br/>${plural(count, 'chaîne', 'chaînes')}, ${percent(count, total)} des découvertes de l'année`;
+        return html`<b>${entry.year}</b> · ${PATH_LABELS[kind][0]}<br/>${plural(count, 'chaîne', 'chaînes')}, ${percent(count, total)} des découvertes de l'année`;
       },
     });
   }, [figure, kinds, theme]);

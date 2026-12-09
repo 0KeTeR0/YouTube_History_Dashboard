@@ -29,6 +29,7 @@ import {
 import { TIME_ZONE } from '../../core/time.ts';
 import { Chart } from '../charts/Chart.tsx';
 import { categoryBarsOption, hourMapOption } from '../charts/hour-options.ts';
+import { html } from '../charts/html.ts';
 import { CHART_COLORS } from '../charts/themes.ts';
 import { Segmented } from '../components/controls.tsx';
 import {
@@ -116,7 +117,7 @@ export function HoursCard(props: { profile: HourProfile; range: DayRange | null 
       colors,
       tooltip: (position) => {
         const hour = JOURNEE_HOURS[position] as number;
-        return `<b>${capitalised(formatHourRange(hour))}</b><br/>${formatDecimal(shares[position] ?? 0)} % ${
+        return html`<b>${capitalised(formatHourRange(hour))}</b><br/>${formatDecimal(shares[position] ?? 0)} % ${
           metric === 'watched' ? 'du temps regardé' : 'des vidéos'
         } à l'heure connue<br/>${plural(profile.byHour.viewings[hour] as number, 'visionnage', 'visionnages')} · ${formatWatched(profile.byHour.watchedS[hour] as number)}`;
       },
@@ -141,7 +142,7 @@ export function HoursCard(props: { profile: HourProfile; range: DayRange | null 
         const count = days[weekday] as number;
         const viewings = profile.byWeekday.viewings[weekday] as number;
         const watchedS = profile.byWeekday.watchedS[weekday] as number;
-        return `<b>Les ${name}s</b><br/>en moyenne par ${name} : ${
+        return html`<b>Les ${name}s</b><br/>en moyenne par ${name} : ${
           count === 0 ? '—' : `${formatDecimal(viewings / count)} vidéos · ${formatWatched(watchedS / count)}`
         }<br/>${plural(viewings, 'visionnage', 'visionnages')} sur ${plural(count, name, `${name}s`)} de la période`;
       },
@@ -252,10 +253,10 @@ export function HourMapCard(props: { profile: HourProfile; range: DayRange | nul
           const position = row * 24 + hour;
           const viewings = profile.grid.viewings[position] as number;
           const name = weekdayLabel(row);
-          return `<b>${cellTitle(row, hour)}</b><br/>${
+          return html`<b>${cellTitle(row, hour)}</b><br/>${
             viewings === 0
               ? 'aucun visionnage'
-              : `${amount(metric, cells[index] ?? 0)} en moyenne par ${name}<br/>${plural(viewings, 'visionnage', 'visionnages')} · ${formatWatched(profile.grid.watchedS[position] as number)}`
+              : html`${amount(metric, cells[index] ?? 0)} en moyenne par ${name}<br/>${plural(viewings, 'visionnage', 'visionnages')} · ${formatWatched(profile.grid.watchedS[position] as number)}`
           }`;
         },
       }),

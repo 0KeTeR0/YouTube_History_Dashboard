@@ -3,6 +3,7 @@
  * passing (scatter), old and new loves (stacked areas), the lifespans and the ways of discovery (bars).
  */
 import type { ChartOption } from './Chart.tsx';
+import type { Html } from './html.ts';
 import { CHART_COLORS } from './themes.ts';
 
 type Theme = 'light' | 'dark';
@@ -16,11 +17,11 @@ const grid = {
   outerBoundsContain: 'axisLabel',
 };
 
-const itemTooltip = (tooltip: (index: number, series: number) => string) => ({
+const itemTooltip = (tooltip: (index: number, series: number) => Html) => ({
   trigger: 'item',
   formatter: (params: unknown) => {
     const { dataIndex, seriesIndex } = params as { dataIndex: number; seriesIndex: number };
-    return tooltip(dataIndex, seriesIndex ?? 0);
+    return tooltip(dataIndex, seriesIndex ?? 0).html;
   },
 });
 
@@ -33,7 +34,7 @@ export function storyOption(props: {
   categories: string[];
   values: number[];
   inPeriod: boolean[];
-  tooltip: (index: number) => string;
+  tooltip: (index: number) => Html;
 }): ChartOption {
   const colors = CHART_COLORS[props.theme];
   return {
@@ -103,7 +104,7 @@ export function fidelityOption(props: {
   series: readonly FidelitySeries[];
   maxYears: number;
   /** Tooltip of a point, by its index into `points`. */
-  tooltip: (index: number) => string;
+  tooltip: (index: number) => Html;
 }): ChartOption {
   const colors = CHART_COLORS[props.theme];
   const fill: Record<FidelityGroup, string> = {
@@ -176,7 +177,7 @@ export function lovesOption(props: {
   discoveryYears: number[];
   values: number[][];
   valueLabel: (value: number) => string;
-  tooltip: (yearIndex: number, discoveryIndex: number) => string;
+  tooltip: (yearIndex: number, discoveryIndex: number) => Html;
 }): ChartOption {
   const colors = ordinalRamp(props.theme, props.discoveryYears.length);
   const surface = CHART_COLORS[props.theme].surface;
@@ -210,7 +211,7 @@ export function stackedBarsOption(props: {
   categories: string[];
   series: { name: string; values: number[]; color: string }[];
   valueLabel: (value: number) => string;
-  tooltip: (index: number, series: number) => string;
+  tooltip: (index: number, series: number) => Html;
   legend?: boolean;
   /** Top of the value axis (shares: 100). */
   max?: number;

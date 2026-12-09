@@ -3,6 +3,7 @@
  * channel (bars × completion), with the thresholds of the settings (D-62) as lines.
  */
 import type { ChartOption } from './Chart.tsx';
+import type { Html } from './html.ts';
 import type { CHART_COLORS } from './themes.ts';
 
 type Colors = (typeof CHART_COLORS)['light'];
@@ -18,7 +19,7 @@ export function retentionOption(props: {
   abandonedMax: number;
   minBars: number;
   /** Tooltip of point `dataIndex` of series `seriesIndex` (0: few, 1: counted). */
-  tooltip: (seriesIndex: number, dataIndex: number) => string;
+  tooltip: (seriesIndex: number, dataIndex: number) => Html;
   colors: Colors;
 }): ChartOption {
   const { colors } = props;
@@ -30,7 +31,7 @@ export function retentionOption(props: {
       trigger: 'item',
       formatter: (params: unknown) => {
         const { seriesIndex, dataIndex } = params as { seriesIndex: number; dataIndex: number };
-        return props.tooltip(seriesIndex, dataIndex);
+        return props.tooltip(seriesIndex, dataIndex).html;
       },
     },
     grid: { left: 46, right: 118, top: 14, bottom: 36 },

@@ -1,11 +1,12 @@
 /** Options of the shell's figures: one bar series over categories, with a French tooltip. */
 import type { ChartOption } from './Chart.tsx';
+import type { Html } from './html.ts';
 
 export function barOption(props: {
   categories: string[];
   values: number[];
   /** Tooltip of the item `index`. */
-  tooltip: (index: number) => string;
+  tooltip: (index: number) => Html;
   /** Labels of the value axis. */
   axisLabel: (value: number) => string;
   /** Show one category label out of `interval + 1` (null: automatic). */
@@ -17,7 +18,7 @@ export function barOption(props: {
     grid: { left: 8, right: 8, top: 12, bottom: 4, outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' },
     tooltip: {
       trigger: 'item',
-      formatter: (params: unknown) => props.tooltip((params as { dataIndex: number }).dataIndex),
+      formatter: (params: unknown) => props.tooltip((params as { dataIndex: number }).dataIndex).html,
     },
     xAxis: {
       type: 'category',
@@ -70,14 +71,14 @@ export function rankingOption(props: {
   values: number[];
   /** Label at the end of a bar and on the value axis. */
   valueLabel: (value: number) => string;
-  tooltip: (index: number) => string;
+  tooltip: (index: number) => Html;
 }): ChartOption {
   return {
     animationDuration: 300,
     grid: { left: 8, right: 64, top: 4, bottom: 4, outerBoundsMode: 'same', outerBoundsContain: 'axisLabel' },
     tooltip: {
       trigger: 'item',
-      formatter: (params: unknown) => props.tooltip((params as { dataIndex: number }).dataIndex),
+      formatter: (params: unknown) => props.tooltip((params as { dataIndex: number }).dataIndex).html,
     },
     xAxis: { type: 'value', show: false },
     yAxis: {
