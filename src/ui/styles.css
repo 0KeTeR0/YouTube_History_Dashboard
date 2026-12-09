@@ -2165,3 +2165,13 @@ ol.leaders {
     text-align: left;
   }
 }
+
+.chart-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin: 14px 0 4px;
+  .split > div > &:first-child {
+    margin-top: 0;
+  }
+}

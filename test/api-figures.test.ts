@@ -109,6 +109,7 @@ describe('categories, languages and topics', () => {
     expect(languages.unclassified).toBe(5);
     expect(languageName('fr')).toBe('français');
     expect(languageName('zxx')).toBe('sans paroles');
+    expect(languageName('qqq')).toBe('langue « qqq »');
   });
 
   it('counts a viewing for each topic of its video', () => {

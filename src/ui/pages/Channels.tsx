@@ -89,7 +89,7 @@ export function ChannelsPage() {
         <>
           <DistributionCard
             distribution={sizes}
-            byYear
+            byYear={false}
             channels={sizeChannels}
             note={<ApiNote coverage={coverage} what="Abonnés connus" />}
           />

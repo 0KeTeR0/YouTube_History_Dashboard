@@ -9,6 +9,8 @@ import { cleanup, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Slice } from '../src/core/query/index.ts';
 import { App } from '../src/ui/App.tsx';
+import { percentText } from '../src/ui/figures/Topics.tsx';
+import { changeText } from '../src/ui/figures/Year.tsx';
 import type { AppState } from '../src/ui/state/app-state.ts';
 import { channelId, videoId } from './fixtures/backup.ts';
 import { type FakeChart, instances } from './fixtures/echarts-fake.ts';
@@ -83,7 +85,7 @@ describe('Thèmes et langues (catalogue §9)', () => {
     expect((values(broad) as number[]).map((value) => Math.round(value))).toEqual([50, 33, 17]);
     broad.click(0);
     expect(detail(state)).toEqual([{ kind: 'topic', topic: 'Video_game_culture' }]);
-    expect(within(cardOf('Sujets')).getByText(/la somme dépasse donc 100 %/)).toBeTruthy();
+    expect(within(cardOf('Sujets')).getByText(/les parts ne s'additionnent pas/)).toBeTruthy();
   });
 
   it('ranks the languages; a click details one', () => {
@@ -194,6 +196,15 @@ describe('cards of a video and of a channel (catalogue §2)', () => {
 });
 
 describe('Mon année, chapter 6 (D-84)', () => {
+  it('writes the changes in points, one point in the singular; tiny shares as such', () => {
+    expect([
+      changeText(0.45, 0.37, 'points'),
+      changeText(0.11, 0.1, 'points'),
+      changeText(0.2, 0.2, 'points'),
+    ]).toEqual(['▲ 8 pts', '▲ 1 pt', '= 0 pt']);
+    expect([percentText(0.04), percentText(0), percentText(12.84)]).toEqual(['< 0,1 %', '0 %', '12,8 %']);
+  });
+
   it('gives the categories and languages of the year; a click details one in the year', async () => {
     const state = loadedState({ dataset, hash: '#/year', today: '2026-12-07' });
     state.setFilters({ period: { kind: 'year', year: 2025 } });

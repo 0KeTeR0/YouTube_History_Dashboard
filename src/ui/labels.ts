@@ -39,11 +39,12 @@ const languageNames = new Intl.DisplayNames(['fr'], { type: 'language', fallback
 /** "français", "anglais", "sans paroles" (zxx): the name of a language of the Data API (D-82). */
 export function languageName(code: string): string {
   if (code === 'zxx') return 'sans paroles';
+  let name: string | undefined;
   try {
-    return languageNames.of(code) ?? code;
-  } catch {
-    return code;
-  }
+    name = languageNames.of(code);
+  } catch {}
+  // A code the browser cannot name comes back as itself: say it is a code.
+  return name === undefined || name === code ? `langue « ${code} »` : name;
 }
 
 /** The French name of a YouTube category, by its id. */

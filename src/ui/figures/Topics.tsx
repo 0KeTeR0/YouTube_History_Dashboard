@@ -34,6 +34,10 @@ const METRICS = [
 
 const share = (part: number, whole: number) => (whole === 0 ? 0 : (part / whole) * 100);
 
+/** "12,8 %"; a share too small to show one decimal: "< 0,1 %". */
+export const percentText = (value: number) =>
+  value > 0 && value < 0.05 ? '< 0,1 %' : `${formatDecimal(value)} %`;
+
 /** Labels shown in a ranking, and as columns of the map of the years (the others are added up). */
 const RANKED = 15;
 const COLUMNS = 8;
@@ -47,8 +51,8 @@ const TEXT: Record<LabelDimension, { title: string; sub: string; unknown: string
   },
   language: {
     title: 'Langues des vidéos',
-    sub: 'La langue parlée que le créateur a déclarée, sinon celle de son titre ; « sans paroles » : déclarée sans contenu linguistique. Souvent non déclarée : la part connue est dite plus bas',
-    unknown: 'de langue non déclarée',
+    sub: "La langue parlée que le créateur a déclarée ou que YouTube a reconnue, sinon celle de son titre (qui n'est pas toujours celle de la vidéo) ; « sans paroles » : déclarée sans contenu linguistique",
+    unknown: 'de langue inconnue',
     other: 'autres langues',
   },
 };
@@ -114,10 +118,10 @@ export function LabelCard(props: { distribution: LabelDistribution }) {
         names: shown.map((k) => names[k] ?? ''),
         logos: shown.map(() => null),
         values: shown.map((k) => share(measure(metric, viewings, watchedS, k), total)),
-        valueLabel: (value) => `${formatDecimal(value)} %`,
+        valueLabel: percentText,
         tooltip: (position) => {
           const k = shown[position] as number;
-          return html`<b>${names[k] ?? ''}</b><br/>${formatDecimal(share(measure(metric, viewings, watchedS, k), total))} % ${what}<br/>${plural(viewings[k] as number, 'visionnage', 'visionnages')} · ${formatWatched(watchedS[k] as number)}`;
+          return html`<b>${names[k] ?? ''}</b><br/>${percentText(share(measure(metric, viewings, watchedS, k), total))} ${what}<br/>${plural(viewings[k] as number, 'visionnage', 'visionnages')} · ${formatWatched(watchedS[k] as number)}`;
         },
       }),
     [shown, names, metric, viewings, watchedS, total, what],
@@ -168,7 +172,7 @@ export function LabelCard(props: { distribution: LabelDistribution }) {
         const name = columnNames[index % width] ?? '';
         if (cell === undefined || cell.viewings === 0)
           return html`<b>${year ?? ''} · ${name}</b><br/>aucun visionnage`;
-        return html`<b>${year ?? ''} · ${name}</b><br/>${formatDecimal(cell.share)} % ${what} de l'année<br/>${plural(cell.viewings, 'visionnage', 'visionnages')} · ${formatWatched(cell.watchedS)}`;
+        return html`<b>${year ?? ''} · ${name}</b><br/>${percentText(cell.share)} ${what} de l'année<br/>${plural(cell.viewings, 'visionnage', 'visionnages')} · ${formatWatched(cell.watchedS)}`;
       },
     });
   }, [cells, columnNames, years, colors, what]);
@@ -198,7 +202,7 @@ export function LabelCard(props: { distribution: LabelDistribution }) {
       {distribution.classified === 0 ? (
         <div class="empty-page">Aucun visionnage à répartir.</div>
       ) : (
-        <div class="split even">
+        <>
           <Chart
             option={rankingOptions}
             height={Math.max(120, 16 + shown.length * 26)}
@@ -209,9 +213,12 @@ export function LabelCard(props: { distribution: LabelDistribution }) {
               return slice === null ? null : [slice];
             }}
           />
+          <div class="chart-title">
+            Année par année : part de chaque {dimension === 'category' ? 'catégorie' : 'langue'} dans l'année
+          </div>
           <Chart
             option={mapOptions}
-            height={Math.max(220, 80 + years.length * 22)}
+            height={Math.max(160, 70 + years.length * 24)}
             label={`${text.title} par année`}
             slicesAt={(index) => {
               const width = columnNames.length;
@@ -222,7 +229,7 @@ export function LabelCard(props: { distribution: LabelDistribution }) {
               return [{ kind: 'year', year }, slice];
             }}
           />
-        </div>
+        </>
       )}
     </div>
   );
@@ -247,10 +254,10 @@ export function TopicsCard(props: { distribution: TopicDistribution }) {
       names: list.map((k) => dataset.topics[k]?.label ?? '?'),
       logos: list.map(() => null),
       values: list.map((k) => share(measure(metric, distribution.viewings, distribution.watchedS, k), base)),
-      valueLabel: (value) => `${formatDecimal(value)} %`,
+      valueLabel: percentText,
       tooltip: (position) => {
         const k = list[position] as number;
-        return html`<b>${dataset.topics[k]?.label ?? ''}</b><br/>${formatDecimal(share(measure(metric, distribution.viewings, distribution.watchedS, k), base))} % ${what} des vidéos à sujets<br/>${plural(distribution.viewings[k] as number, 'visionnage', 'visionnages')} · ${formatWatched(distribution.watchedS[k] as number)}`;
+        return html`<b>${dataset.topics[k]?.label ?? ''}</b><br/>${percentText(share(measure(metric, distribution.viewings, distribution.watchedS, k), base))} ${what} des vidéos à sujets<br/>${plural(distribution.viewings[k] as number, 'visionnage', 'visionnages')} · ${formatWatched(distribution.watchedS[k] as number)}`;
       },
     });
   const broadOption = useMemo(() => option(broad), [broad, base, metric]);
@@ -267,8 +274,8 @@ export function TopicsCard(props: { distribution: TopicDistribution }) {
           <h3>Sujets</h3>
           <div class="sub">
             Les sujets que YouTube associe à chaque vidéo (articles de Wikipédia) : les grands thèmes, puis
-            les sujets précis · une vidéo compte pour chacun de ses sujets, la somme dépasse donc 100 % ·
-            selon tous les filtres · clic : le sujet
+            les sujets précis · une vidéo compte pour chacun de ses sujets, et certaines n'ont que des sujets
+            précis : les parts ne s'additionnent pas · selon tous les filtres · clic : le sujet
           </div>
         </div>
         <div class="toolbar">
@@ -284,7 +291,7 @@ export function TopicsCard(props: { distribution: TopicDistribution }) {
       ) : (
         <div class="split even">
           <div>
-            <div class="k">Grands thèmes</div>
+            <div class="chart-title">Grands thèmes</div>
             <Chart
               option={broadOption}
               height={Math.max(80, 16 + broad.length * 26)}
@@ -293,7 +300,7 @@ export function TopicsCard(props: { distribution: TopicDistribution }) {
             />
           </div>
           <div>
-            <div class="k">Sujets précis (les {RANKED} premiers)</div>
+            <div class="chart-title">Sujets précis (les {RANKED} premiers)</div>
             <Chart
               option={preciseOption}
               height={Math.max(80, 16 + precise.length * 26)}

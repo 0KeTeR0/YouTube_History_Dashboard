@@ -79,7 +79,7 @@ export function VideosPage() {
           <ViewsCard most={most} least={least} coverage={coverage} />
           <DistributionCard
             distribution={views}
-            byYear
+            byYear={false}
             note={<ApiNote coverage={coverage} what="Vues connues" />}
           />
           <GemsCard gems={gemList} finished={finished} coverage={coverage} />

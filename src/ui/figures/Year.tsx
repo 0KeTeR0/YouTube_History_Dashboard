@@ -86,7 +86,7 @@ export function changeText(current: number, previous: number, kind: 'percent' | 
   } else if (kind === 'points') delta = Math.round((current - previous) * 100);
   else delta = current - previous;
   const arrow = delta > 0 ? '▲' : delta < 0 ? '▼' : '=';
-  const unit = kind === 'percent' ? ' %' : kind === 'points' ? ' pts' : '';
+  const unit = kind === 'percent' ? ' %' : kind === 'points' ? (Math.abs(delta) > 1 ? ' pts' : ' pt') : '';
   return `${arrow} ${formatNumber(Math.abs(delta))}${unit}`;
 }
 
@@ -954,6 +954,10 @@ export type YearThemes = {
   } | null;
 };
 
+/** "45 %"; a share that rounds to 0 without being 0: "< 1 %". */
+const shareText = (value: number) =>
+  value > 0 && value < 0.005 ? '< 1 %' : formatPercent(Math.round(100 * value));
+
 /** Share of the watched time of label `k` among the viewings whose label is known; 0 without any. */
 function labelShare(distribution: LabelDistribution, k: number): number {
   let total = 0;
@@ -983,9 +987,9 @@ function ThemeList(props: {
   const known = distribution.classified + distribution.unclassified;
   return (
     <div class="card flush">
-      <div class="k">
+      <div class="chart-title">
         {dimension === 'category' ? 'Catégories' : 'Langues'} · part du temps regardé ·{' '}
-        {dimension === 'category' ? 'catégorie connue' : 'langue déclarée'} pour{' '}
+        {dimension === 'category' ? 'catégorie connue' : 'langue connue'} pour{' '}
         {known === 0 ? '—' : formatPercent(Math.round((100 * distribution.classified) / known))} des
         visionnages
       </div>
@@ -1004,13 +1008,13 @@ function ThemeList(props: {
                 >
                   {nameOf(k)}
                 </button>
-                <span class="num">{formatPercent(Math.round(100 * labelShare(distribution, k)))}</span>
+                <span class="num">{shareText(labelShare(distribution, k))}</span>
                 {compared === null ? null : (
                   <Change
                     current={labelShare(compared.current, k)}
                     previous={labelShare(compared.previous, k)}
                     kind="points"
-                    then={`${formatPercent(Math.round(100 * labelShare(compared.previous, k)))} en ${year - 1}`}
+                    then={`${shareText(labelShare(compared.previous, k))} en ${year - 1}`}
                   />
                 )}
               </li>
