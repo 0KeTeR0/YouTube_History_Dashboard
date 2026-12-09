@@ -15,7 +15,7 @@
 | P4 | Les chaînes (§5) et les vidéos (§7), partie sauvegarde | Fait (08/12/2026) |
 | P5 | Ma relation avec les chaînes (§6) : badges, histoires, vues d'ensemble | Fait (08/12/2026) |
 | P6 | Rétrospective annuelle (§8) | Fait (09/12/2026) |
-| P7 | Data API : client, cache, quota ; thèmes et langues (§9) et éléments API de §2, §5, §7 | À faire |
+| P7 | Data API : client, cache, quota ; thèmes et langues (§9) et éléments API de §2, §5, §7 | Fait (10/12/2026) |
 | P8 | Import Takeout facultatif : l'heure des visionnages « jour » (D-13) | À faire |
 
 Pour toutes les phases à partir de P1 : chaque figure suit les réglages et filtres globaux (ou dit pourquoi
@@ -300,11 +300,47 @@ Fait : décisions D-73 à D-76 ; mesures, maquette et propositions dans `private
   P6).
 - Comportement de chaque figure face à la période : tableau écrit ici (D-50).
 
-Terminé quand : ☐ propositions validées par moi et consignées (01 §4) ☐ unités du premier enrichissement
-estimées sans réseau ☐ premier enrichissement dans le budget, **lancé avec mon accord** ☐ second lancement : 0
-unité dépensée ☐ clé absente du dataset, du cache, des rapports et des erreurs (test) ☐ figures listées avec
-leur comportement face aux filtres ☐ 200 ms tenues sur les pages qui gagnent une figure ☐ vérifié en réel ☐ verts
-☐ documentation (dont le README : obtenir et restreindre une clé).
+Propositions validées (01 §3, §4) : clé dans un en-tête, `.env` lu sans passer par `process.env` (D-77) ;
+budget par jour de quota, API appelée par `npm run ingest` et `npm start` pour les seuls identifiants
+nouveaux, `--no-api` pour l'empêcher (D-78) ; cache allégé (D-79) ; vidéos disparues jamais demandées (D-80) ;
+dataset en version 2, l'API ne remplit aucun champ de la sauvegarde (D-81) ; définitions : langue, catégories,
+sujets et grands thèmes, classes de vues et d'abonnés, abonnés masqués à part (D-82) ; pépites, part du
+catalogue, chaînes les plus explorées, note « chiffres actuels » (D-83) ; un chapitre 6 dans la rétrospective
+(D-84).
+
+Éléments et comportement de chacun face aux filtres (D-50). Tous suivent tous les filtres et réglages, la période
+comprise : ils décrivent les vidéos et les chaînes de la sélection par ce que YouTube en dit **aujourd'hui**
+(D-83). Chaque figure le dit, avec le jour du relevé et, quand l'API ne couvre pas toute la sélection, la part
+couverte et le reste (vidéos inconnues de YouTube, pas encore demandées, disparues). Sans aucune réponse de
+l'API, une seule note dit comment en obtenir, à la place des figures. Un clic ouvre la liste « détailler » de ce
+qu'il désigne, ou la fiche :
+
+| Élément | Page | Face aux filtres | Clic |
+|---|---|---|---|
+| Catégories YouTube | Thèmes et langues | Part de chaque catégorie dans le temps regardé (ou les visionnages) de la sélection ; visionnages de catégorie inconnue comptés à part | Une barre : tranche `category` |
+| Catégories année par année | Thèmes et langues | Part de chacune des 8 premières dans chaque année de la sélection, les autres réunies ; niveaux comme le calendrier | Une case : `year` + `category` |
+| Sujets : grands thèmes, sujets précis | Thèmes et langues | Part des visionnages de vidéos à sujets de la sélection ; une vidéo compte pour chacun de ses sujets ; les 7 grands thèmes, les 15 premiers sujets précis | Une barre : tranche `topic` |
+| Langues, et année par année | Thèmes et langues | Comme les catégories | `language` (+ `year`) |
+| Les plus vues et les moins vues | Les vidéos | Les 10 vidéos de la sélection aux vues connues les plus vues, et les 10 les moins vues | Une vidéo : sa fiche |
+| Vues des vidéos regardées | Les vidéos | Visionnages (ou temps regardé) de la sélection par classe de vues | Une barre : tranche `views` |
+| Pépites | Les vidéos | Vidéos de la sélection de moins de 10 000 vues, vues au moins deux jours ou finies (barre ≥ 90) dans la sélection ; les moins vues d'abord | Une vidéo : sa fiche |
+| Petites et grandes chaînes | Les chaînes | Visionnages (ou temps regardé) de la sélection par classe d'abonnés de leur chaîne ; nombre de chaînes de la sélection par classe dans l'infobulle ; « masqués » à part | Une barre : `subscribers` ou `hidden` |
+| Les chaînes les plus explorées | Les chaînes | Les 10 chaînes de la sélection, parmi celles d'au moins 10 vidéos aujourd'hui, à la plus grande part de leur catalogue vue dans la sélection | Une chaîne : sa fiche |
+| Colonnes vues, abonnés, catalogue | listes | Chiffres actuels ; « catalogue » : vidéos de la chaîne vues dans la sélection sur son catalogue d'aujourd'hui | — |
+| Fiche d'une vidéo | panneau | Vues et j'aime, catégorie, langue et sujets actuels, ou pourquoi ils manquent (inconnue de YouTube, pas encore demandée, disparue) | — |
+| Fiche d'une chaîne | panneau | Abonnés, part du catalogue (vidéos de la sélection, comme le reste de la fiche, D-44), pays, sujets | — |
+| 6. Thèmes et langues de l'année | Mon année | Les 5 premières catégories et les 3 premières langues de l'année (part du temps regardé), et leur évolution en points sur les mêmes jours de l'année d'avant (D-75) | `category` ou `language` + `year` |
+
+Terminé quand : ☑ propositions validées par moi et consignées (01 §4) ☑ unités du premier enrichissement
+estimées sans réseau ☑ premier enrichissement dans le budget, **lancé avec mon accord** (dépense égale à
+l'estimation) ☑ second lancement : 0 unité dépensée ☑ clé absente du dataset, du cache, des rapports et des
+erreurs (test ; et sur mes fichiers, aucune chaîne en forme de clé) ☑ figures listées avec leur comportement
+face aux filtres ☑ 200 ms tenues sur les pages qui gagnent une figure (mesuré sur le serveur de
+développement : « Thèmes et langues » et l'année autour du quart de la cible ; « Les vidéos » et « Les chaînes »,
+médianes de 120 à 150 ms, 2 changements sur 84 un peu au-delà, comme en P5) ☑ vérifié en réel ☑ verts
+☑ documentation (dont le README : obtenir et restreindre une clé).
+
+Fait : décisions D-77 à D-84 ; comptes, mesures et propositions dans `private/` ; journal du 10/12/2026.
 
 ## P8 — Import Takeout facultatif
 
