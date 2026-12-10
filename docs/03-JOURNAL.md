@@ -890,3 +890,41 @@ Points ouverts pour la suite :
 - Ouverts par P2 à P6, à décider : script de mesure comme outil du dépôt ; logos ronds dans les étiquettes
   d'ECharts ; un seul avertissement de couverture sur « Le temps » ; badges recalculés sur toutes les pages qui
   les lisent quand la méthode du temps regardé change.
+
+## 2026-12-10 — Orchestration — revue de P7, consigne de P8
+
+Branche / commits : `main`, un commit de documentation (consigne et phases), fait dans une copie de travail
+temporaire de `main` (la copie partagée restait sur `feat/p7-data-api`, identique à `main`) ; pas encore
+poussé (D-32).
+
+Fait :
+- Revue de P7 : fusion `cdaf02a` dans `main`, **pas encore poussée** (elle attend mon accord) ; tests,
+  typecheck, lint et build relancés en local, verts ; diff de la phase relu : ni donnée personnelle, ni
+  identifiant réel, ni chemin privé ; la seule chaîne en forme de clé est la fausse clé synthétique des tests ;
+  rien de `data/` ni `.env` suivi par git.
+- Consigne P8 relue avec ce que P0 à P7 ont livré : règle des jours couverts recopiée en P0, préparation et
+  empreintes, dataset en version 2 (D-81), `npm run verify`, couverture de l'heure et ses figures (P3, P5),
+  gardes du dépôt ; `--no-api` obligatoire (D-78). D'abord, sans Takeout, mesurer ce que la phase peut apporter
+  et la période qu'un export doit couvrir (le dernier Takeout est déjà dans la sauvegarde ; pas encore de
+  `data/takeout/`). À proposer avant de coder l'appariement : le jour d'un visionnage complété sans jamais en
+  fusionner deux (D-16), le sens des champs de l'heure et la version du dataset, l'effet sur les doublons
+  (D-30) et les séances (D-57). Décisions à partir de D-85. 02 §P8 mise à jour.
+
+Problèmes rencontrés : aucun (même contournement que pour P5 et P6 : commit depuis une copie temporaire de
+`main`).
+
+Décisions : aucune nouvelle.
+
+Non vérifié en réel : `npm start` n'a pas été relancé par cette revue ; la CI de `cdaf02a` (rien n'est poussé).
+
+Points ouverts pour la suite :
+- Ouverts par P7, à décider : seuils des pépites ; classe « abonnés masqués » vide sur mes données ;
+  rattacher les sujets précis à leur grand thème ; rafraîchissement des chiffres de l'API (les règles de
+  YouTube demandent de rafraîchir ou d'effacer les données gardées plus de 30 jours) ; une configuration
+  `npm start -- --no-api` dans `.claude/launch.json`.
+- Ouverts par P2 à P6, à décider : script de mesure comme outil du dépôt (chaque phase en recopie un dans
+  `private/`) ; logos ronds dans les étiquettes d'ECharts ; un seul avertissement de couverture sur « Le
+  temps » ; ne dessiner que les figures visibles (« Les vidéos » et « Les chaînes » frôlent la cible au pire) ;
+  badges recalculés sur toutes les pages qui les lisent quand la méthode du temps regardé change ; largeurs
+  sous 1 100 px non mesurées.
+- `.claude/launch.json` : toujours ni ignoré ni commité.

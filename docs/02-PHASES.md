@@ -349,7 +349,16 @@ Fait : décisions D-77 à D-84 ; comptes, mesures et propositions dans `private/
   Takeout comme D-76 de YT-Historian), **sans jamais ajouter de visionnage** (D-13).
 - Rapport : visionnages « jour » complétés, entrées du Takeout sans visionnage correspondant (non ajoutées),
   couverture de l'heure avant et après.
+- D'abord, sans Takeout : ce que la phase peut apporter (visionnages « jour » par année et par source,
+  couverture de l'heure), et la période qu'un export doit couvrir ; le dernier Takeout est déjà dans la
+  sauvegarde. Aucun appel à la Data API (`--no-api`, D-78).
+- À me proposer avant de coder l'appariement, sur mon export : le jour d'un visionnage complété (jour de la
+  synchro ou jour local de l'instant, sans jamais fusionner deux visionnages, D-16) ; ce que deviennent `at`,
+  `hour`, `minute`, `opens` et `sources` (nouvelle version du dataset si un sens change) ; l'effet sur les
+  doublons (D-30) et les séances (D-57).
 
-Terminé quand : ☐ nombre de visionnages identique avant et après (test et sur mes données) ☐ couverture de
-l'heure en hausse, visible dans les figures de P3 ☐ règles d'appariement testées (minuit UTC, plusieurs
-ouvertures) ☐ verts ☐ documentation.
+Terminé quand : ☐ apport mesuré et période de l'export dite ☐ propositions validées par moi et consignées (01
+§4) ☐ format relevé (01 §6.5, 04 §4) ☐ nombre de visionnages identique avant et après (test et sur mes données)
+☐ `npm run verify` : écart nul ☐ couverture de l'heure en hausse, visible dans les figures de P3 et P5 ☐ règles
+d'appariement testées (minuit UTC, plusieurs ouvertures, heure déjà connue) ☐ 200 ms tenues sur « Le temps » ☐
+verts ☐ documentation.
