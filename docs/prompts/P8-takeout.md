@@ -1,5 +1,8 @@
 # Consigne — Session P8 : import Takeout facultatif (l'heure des visionnages)
 
+> **Remplacée le 14/12/2026** : P8 est devenue « L'heure par « Mon activité » » (D-85, 02 §P8). Consigne
+> gardée pour l'historique.
+
 Tu travailles sur **YouTube History Dashboard (YT-HD)**, dans ce dépôt. Lis d'abord :
 
 - `CLAUDE.md` ;

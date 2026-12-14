@@ -146,7 +146,6 @@ export function sameSources(a: DatasetSources, b: DatasetSources): boolean {
     a.backup.formatVersion === b.backup.formatVersion &&
     a.backup.sha256 === b.backup.sha256 &&
     (a.apiCache?.sha256 ?? null) === (b.apiCache?.sha256 ?? null) &&
-    a.takeout === b.takeout &&
     a.builder === b.builder
   );
 }
@@ -200,7 +199,6 @@ export async function ingest(options: IngestOptions): Promise<IngestResult> {
       sha256: sha256(backup.bytes),
     },
     apiCache: cacheSha === null ? null : { sha256: cacheSha },
-    takeout: null,
     builder: options.builder ?? builderFingerprint(),
   };
   const readMs = performance.now() - start;

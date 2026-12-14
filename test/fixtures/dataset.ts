@@ -30,7 +30,6 @@ export function datasetFrom(tables: BackupTables, cache: ApiCache = emptyApiCach
         sha256: '0'.repeat(64),
       },
       apiCache: cache.videos.size + cache.channels.size === 0 ? null : { sha256: '2'.repeat(64) },
-      takeout: null,
       builder: '1'.repeat(64),
     },
     report: { ...normalized.report, api: fields.report },

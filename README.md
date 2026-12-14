@@ -7,9 +7,9 @@ Il lit la sauvegarde quotidienne de mon extension YT-Historian, en prépare un j
 l'affiche dans une page servie sur `localhost`. Rien ne quitte la machine, hormis les images de YouTube
 (miniatures, logos) et, si je le veux, quelques appels en lecture seule à la YouTube Data API.
 
-> **En construction.** Toutes les pages sont en place, la YouTube Data API comprise (P0 à P7) ; reste l'import
-> facultatif d'un Takeout ([docs/02-PHASES.md](docs/02-PHASES.md)). L'ancien prototype React de ce dépôt est
-> conservé à l'étiquette `v0-prototype`.
+> Toutes les pages sont en place, la YouTube Data API comprise, et l'heure des visionnages faits hors de Chrome
+> vient de « Mon activité », lue par YT-Historian (P0 à P8, [docs/02-PHASES.md](docs/02-PHASES.md)). L'ancien
+> prototype React de ce dépôt est conservé à l'étiquette `v0-prototype`.
 
 ## Prérequis
 
@@ -57,7 +57,9 @@ Dans le tableau de bord :
   séries et la course des chaînes (Lecture, Pause, glissière du mois), puis les heures et les jours de la
   semaine, la carte heure × jour, la part de la journée regardée et les séances (journées de 5 h à 5 h). Toutes
   ces figures suivent les filtres, période comprise ; celles qui dépendent de l'heure disent pour quelle part des
-  visionnages l'heure est connue, et préviennent en dessous de 90 % ;
+  visionnages l'heure est connue, et préviennent en dessous de 90 %. L'heure des visionnages faits hors de
+  Chrome (téléphone, télévision) vient de « Mon activité » de Google, que YT-Historian lit après chaque synchro
+  (toute entière après une « Synchro complète ») ;
 - **Les chaînes** montre combien de chaînes ont au moins n vidéos, celles suivies depuis le plus longtemps, la
   plus regardée de chaque année, les découvertes, la rétention (chaînes finies ou abandonnées, seuils réglables)
   et la concentration, puis, par la Data API, les petites et grandes chaînes (abonnés) et les chaînes les plus
@@ -136,7 +138,8 @@ nul ». `-- --details` affiche aussi les chiffres.
 - « Aucune sauvegarde » ou « dossier introuvable » : activer la sauvegarde automatique de YT-Historian, ou
   désigner un fichier avec `--backup`.
 - « YT-Historian a changé son format » : la version du fichier n'est pas lue par ce code ; mettre à jour la
-  copie des schémas (`docs/04-SOURCES.md` §5).
+  copie des schémas (`docs/04-SOURCES.md` §5). Les formats 1 à 3 sont lus (le 3 apporte l'heure par « Mon
+  activité »).
 - « Sauvegarde invalide, aucun dataset écrit » : le fichier ne passe pas la validation ; l'ancien dataset reste
   en place.
 - « Le dataset ne vient pas de … » (`verify`) : relancer `npm run ingest`, ou désigner la bonne sauvegarde avec

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { parseBackup } from '../src/core/backup/backup.ts';
+import { TIME_ZONE } from '../src/core/time.ts';
+import { normalizeBackup } from '../src/ingest/normalize.ts';
 import {
+  activity,
+  backupDocument,
   channel,
   observation,
   SECRET_TOKEN,
@@ -207,5 +212,60 @@ describe('what never leaves the backup', () => {
     expect(text).not.toContain(SECRET_TOKEN);
     expect(text).not.toContain('token');
     expect(text).not.toContain('minPercent');
+  });
+});
+
+describe('hours dated by "My Activity" (format version 3, D-85)', () => {
+  const base = { channels: [channel(1)], videos: [video(1, 1), video(2, 1)] };
+  const fromV3 = (watchEvents: ReturnType<typeof watch>[]) =>
+    normalizeBackup(parseBackup(backupDocument({ ...base, watchEvents }, { version: 3 })).data, TIME_ZONE);
+
+  it('gives its hour to the viewing, as one exact opening, and counts it in the report', () => {
+    const data = fromV3([activity(1, '2025-05-07T18:45:00.000Z', '2025-05-07'), watch(2, '2025-05-07')]);
+    expect(viewingsOf(data, 1)).toMatchObject([
+      {
+        day: '2025-05-07',
+        at: '2025-05-07T18:45:00.000Z',
+        hour: 20,
+        minute: 45,
+        opens: 1,
+        sources: ['my_activity'],
+      },
+    ]);
+    expect(viewingsOf(data, 2)).toMatchObject([{ at: null, opens: 0 }]);
+    expect(data.report).toMatchObject({ viewings: 2, viewingsWithoutHour: 1, hourFromActivity: 1 });
+  });
+
+  it('a late-evening viewing the history filed under its UTC day is one viewing of its local day', () => {
+    // 01:30 on 8 May in Paris = 23:30 UTC on 7 May; YT-Historian removed the sync day of 7 May it dates.
+    const data = fromV3([activity(1, '2025-05-07T23:30:00.000Z', '2025-05-07')]);
+    expect(data.viewings).toMatchObject([{ day: '2025-05-08', hour: 1, minute: 30 }]);
+    expect(data.report.duplicates).toBe(0);
+  });
+
+  it('seen in real use: four days in the history, three hours, four viewings', () => {
+    const data = fromV3([
+      watch(1, '2025-12-01'),
+      activity(1, '2025-12-02T23:55:00.000Z', '2025-12-03'),
+      activity(1, '2025-12-01T23:58:00.000Z', '2025-12-02'),
+      activity(1, '2025-11-30T18:30:00.000Z', '2025-11-30'),
+    ]);
+    expect(viewingsOf(data, 1).map((viewing) => [viewing.day, viewing.hour])).toEqual([
+      ['2025-11-30', 19],
+      ['2025-12-01', null],
+      ['2025-12-02', 0],
+      ['2025-12-03', 0],
+    ]);
+    expect(data.report).toMatchObject({ viewings: 4, hourFromActivity: 3, duplicates: 0 });
+  });
+
+  it('the tracker and "My Activity" less than an hour apart are one opening (D-35)', () => {
+    const data = fromV3([
+      watch(1, '2025-05-07T10:00:00.000Z', 'watch_tracker'),
+      activity(1, '2025-05-07T10:02:00.000Z', '2025-05-07'),
+    ]);
+    expect(viewingsOf(data, 1)).toMatchObject([{ opens: 1, sources: ['my_activity', 'watch_tracker'] }]);
+    // The hour is the first opening's: the tracker's.
+    expect(data.report.hourFromActivity).toBe(0);
   });
 });

@@ -43,6 +43,27 @@ export function video(n: number, channelN: number | null, overrides: Row = {}): 
 
 let nextId = 1;
 
+/**
+ * A viewing YT-Historian dated by reading "My Activity" (format version 3): its instant, the sync day it dates
+ * (its local day by default) and the devices.
+ */
+export function activity(
+  n: number,
+  watchedAt: string,
+  historyDay: string,
+  devices: string[] | null = ['Web'],
+): Row {
+  return {
+    id: nextId++,
+    videoId: videoId(n),
+    watchedAt,
+    precision: 'exact',
+    source: 'my_activity',
+    devices,
+    historyDay,
+  };
+}
+
 /** An exact watch event (instant) or a day event ('YYYY-MM-DD', from the history sync). */
 export function watch(n: number, watchedAt: string, source?: string): Row {
   const day = /^\d{4}-\d{2}-\d{2}$/.test(watchedAt);
@@ -81,7 +102,10 @@ export type BackupTables = {
   removalTokens?: Row[];
 };
 
-/** A whole backup document (version 2 by default; version 1 has no `removalAttempts`). */
+/**
+ * A whole backup document (version 2 by default; version 1 has no `removalAttempts`; version 3 gives every
+ * viewing `devices` and `historyDay`, null unless the row sets them).
+ */
 export function backupDocument(
   tables: BackupTables,
   meta: { version?: number; createdAt?: string; settings?: Row | null } = {},
@@ -90,7 +114,9 @@ export function backupDocument(
   const data: Record<string, Row[]> = {
     channels: tables.channels ?? [],
     videos: tables.videos ?? [],
-    watchEvents: tables.watchEvents ?? [],
+    watchEvents: (tables.watchEvents ?? []).map((row) =>
+      version >= 3 ? { devices: null, historyDay: null, ...row } : row,
+    ),
     progressObservations: tables.progressObservations ?? [],
     removals: [],
     removalTokens: tables.removalTokens ?? [],

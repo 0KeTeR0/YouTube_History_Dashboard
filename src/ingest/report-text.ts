@@ -85,7 +85,7 @@ export function ingestReportText(result: IngestResult, datasetPath: string): str
       : `${n(report.duplicates)} jour(s) de synchro couverts par un visionnage du Takeout, dont ${n(report.duplicateViewings)} visionnage(s) compté(s) deux fois : signalés, gardés (D-30). Mettre à jour YT-Historian les retire de ses prochaines sauvegardes.`;
   lines.push(
     `Lignes lues : ${n(report.rows.videos)} vidéos, ${n(report.rows.channels)} chaînes, ${n(report.rows.watchEvents)} événements de visionnage, ${n(report.rows.progressObservations)} relevés de progression`,
-    `Visionnages (vidéo × jour) : ${n(report.viewings)} ; sans heure ${n(report.viewingsWithoutHour)} ; avec barre ${n(report.viewingsWithBar)} ; ouvertures fusionnées (moins d'une heure, deux sources) ${n(report.mergedOpenings)}`,
+    `Visionnages (vidéo × jour) : ${n(report.viewings)} ; sans heure ${n(report.viewingsWithoutHour)} ; heure par « Mon activité » ${n(report.hourFromActivity)} ; avec barre ${n(report.viewingsWithBar)} ; ouvertures fusionnées (moins d'une heure, deux sources) ${n(report.mergedOpenings)}`,
     `Doublons : ${duplicates}`,
     `Vidéos disparues : ${n(report.goneVideos)} (${n(report.goneViewings)} visionnages)`,
     `Au-delà du plafond par défaut (${DEFAULT_CAP_S / 3600} h) : ${n(report.overCap)} visionnages`,

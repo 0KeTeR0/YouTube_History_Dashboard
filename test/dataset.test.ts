@@ -29,7 +29,9 @@ describe('dataset contract (01 §6.2)', () => {
     expect(codeOf({ format: 'other', version: 1 })).toBe('not_a_dataset');
     // Version 1, without the fields of the Data API (P7): refused with the message to rebuild it.
     expect(codeOf({ ...valid(), version: 1 })).toBe('unsupported_version');
-    expect(codeOf({ ...valid(), version: 3 })).toBe('unsupported_version');
+    // Version 2, before "My Activity" (P8): refused too.
+    expect(codeOf({ ...valid(), version: 2 })).toBe('unsupported_version');
+    expect(codeOf({ ...valid(), version: 4 })).toBe('unsupported_version');
     expect(() => parseDataset({ ...valid(), version: 1 })).toThrow(/npm run ingest/);
   });
 

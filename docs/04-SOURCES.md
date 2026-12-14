@@ -26,19 +26,22 @@ Sources des visionnages (`watchEvents.source`) :
 | `takeout`, `portability` (importés par la v1 de YT-Historian) | instant exact | chaque ouverture d'une vidéo | tout l'historique jusqu'au dernier Takeout importé (fin novembre 2026) : l'immense majorité des visionnages |
 | `history_scrape` (synchro de la v2) | jour | une entrée par vidéo **et par jour**, sous l'en-tête de section de l'Historique (« Aujourd'hui », « 12 mars »…) ; la barre du moment | toute la durée, mais ne s'ajoute que là où aucun visionnage exact ne couvre le jour (règle 5) |
 | `watch_tracker` (lecture dans Chrome) | instant exact | position exacte toutes les 15 s | depuis décembre 2026 |
+| `my_activity` (« Mon activité » de Google, lue par YT-Historian après chaque synchro, format 3) | instant exact | l'instant d'un visionnage que la synchro ne connaissait que par son jour, qu'il remplace ; `historyDay` = ce jour de synchro, `devices` = appareils | depuis le 14/12/2026 ; en arrière, autant que la page en garde (lecture complète à la demande) |
 | `app` | instant exact | lecteur intégré de la v1 | ancien, rare |
 
 - **Synchro** : incrémentale toutes les 30 min quand un onglet YouTube est ouvert ; complète à la demande.
 - **Règle 5** (D-33 et D-76 de YT-Historian) : un jour de la synchro n'est pas ajouté si un visionnage exact de la
-  même vidéo le couvre : son jour local, ou, pour un visionnage du Takeout, aussi son **jour UTC**
-  (`src/core/watch-days.ts`).
+  même vidéo le couvre : son jour local, ou, pour un visionnage du Takeout, aussi son **jour UTC**, ou, pour un
+  visionnage `my_activity`, le jour de synchro qu'il date (`historyDay`) (`src/core/watch-days.ts`).
 - Pas de Shorts : ni collectés, ni migrés.
 
 ## 2. Ce que la collecte implique pour YT-HD
 
-- **Heure** : YT-Historian n'importe plus de Takeout. Après le dernier Takeout, un visionnage fait hors de Chrome
-  n'a que le **jour**. L'heure manque ainsi pour environ la moitié des visionnages récents, et ceux qui l'ont
-  viennent tous de Chrome (biais) : d'où la couverture affichée (D-13) et l'import facultatif de P8.
+- **Heure** : YT-Historian n'importe plus de Takeout. Entre le dernier Takeout et le 14/12/2026, un visionnage
+  fait hors de Chrome n'avait que le **jour** : l'heure manquait pour environ la moitié des visionnages récents,
+  et ceux qui l'avaient venaient tous de Chrome (biais). Depuis, YT-Historian la tire de « Mon activité »
+  (source `my_activity`, D-85) ; restent sans heure les visionnages que la page n'a pas (ou plus), d'où la
+  couverture toujours affichée (D-13, D-59).
 - **Jour UTC** : l'Historique de YouTube range environ 7 % des visionnages faits entre minuit local et minuit UTC
   (minuit–1 h en hiver, minuit–2 h en été) sous leur **jour UTC**, la veille. Un visionnage « jour » de ce créneau
   peut donc être daté de la veille ; ce n'est pas corrigeable sans l'heure.
@@ -64,16 +67,14 @@ Sources des visionnages (`watchEvents.source`) :
 
 - Contenu de l'historique des vidéos regardées : vidéos, Shorts, posts, publicités et quelques entrées diverses ;
   l'historique des recherches est un fichier à part (hors périmètre, D-10) ; pas les abonnements.
-- Le dernier Takeout (fin novembre 2026) est déjà entièrement dans la sauvegarde : YT-HD n'a pas besoin de lire
-  un Takeout, sauf pour l'heure (P8).
+- Le dernier Takeout (fin novembre 2026) est déjà entièrement dans la sauvegarde ; YT-HD ne lit aucun Takeout
+  (D-85) : « Mon activité », lue par YT-Historian, donne les mêmes instants, à la seconde, et davantage.
 - Google Takeout peut programmer un export tous les 2 mois pendant un an.
-- Format exact des entrées (vidéo, Short, post, publicité) : à relever par P8 sur un vrai export, en lecture
-  seule.
 
 ## 5. Code à recopier de YT-Historian
 
-Dépôt local `%USERPROFILE%\Desktop\Vrac_\YT-Historian_v2` (privé, **lecture seule**), commit `fc9ade9` (`main`,
-05/12/2026). On recopie (D-26) ; l'en-tête de chaque copie cite le fichier et le commit d'origine.
+Dépôt local `%USERPROFILE%\Desktop\Vrac_\YT-Historian_v2` (privé, **lecture seule**), commit `6555a40` (`main`,
+14/12/2026 ; d'abord `fc9ade9` du 05/12). On recopie (D-26) ; l'en-tête de chaque copie cite le fichier et le commit d'origine.
 
 | Fichier d'origine | Pour | Adaptations attendues |
 |---|---|---|
