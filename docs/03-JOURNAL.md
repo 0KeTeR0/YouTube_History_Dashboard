@@ -980,3 +980,41 @@ Points ouverts pour la suite :
 - Une figure « par appareil » (`devices`, non repris dans le dataset).
 - Revue et fusion de `feat/p8-heures` dans `main` par l'orchestration ; rien de poussé : `main` de YT-HD et de
   YT-Historian attendent mon accord.
+
+## 2026-12-14 — Orchestration — revue de P8, fin des phases prévues
+
+Branche / commits : `main`, fusion `--no-ff` de `feat/p8-heures` (faite à ma demande, dans une copie de travail
+temporaire de `main` : la copie partagée restait sur `feat/p8-heures`) et ce commit de journal ; rien n'est
+poussé (D-32).
+
+Fait :
+- P8 a changé de sujet à ma demande : plutôt qu'un import Takeout, YT-Historian lit « Mon activité » de Google,
+  qui donne l'heure exacte des visionnages faits hors de Chrome (D-85, qui révise D-13 ; D-78 à D-80 de
+  YT-Historian), et YT-HD lit ses sauvegardes en version 3 (D-86). Le travail dans YT-Historian, exception à la
+  lecture seule de 01 §5.4, a été fait à ma demande dans son dépôt, selon ses propres règles.
+- Revue de P8 : tests, typecheck, lint et build relancés sur `feat/p8-heures`, verts ; diff relu : ni donnée
+  personnelle, ni identifiant réel, ni chemin privé ; arbre de la fusion identique à la branche vérifiée.
+- Toutes les phases prévues (P0 à P8) sont faites.
+
+Problèmes rencontrés : aucun.
+
+Décisions : aucune nouvelle.
+
+Non vérifié en réel : `npm start` n'a pas été relancé par cette revue ; la CI de P7 et P8 (rien n'est poussé) ;
+la couverture de l'heure dans l'interface avec une sauvegarde quotidienne en version 3.
+
+Points ouverts pour la suite :
+- À faire, dans l'ordre : pousser `main` de YT-HD et celui de YT-Historian (avec mon accord) ; mettre à jour
+  l'extension quotidienne (`npm run install:local` dans YT-Historian, que je lance moi-même) ; si je le veux,
+  une « Synchro complète » ; après la première sauvegarde en version 3, `npm start -- --no-api` et
+  `npm run verify`.
+- Pour une session de finitions, après mes essais :
+  - rafraîchissement des chiffres de l'API (les règles de YouTube demandent de rafraîchir ou d'effacer les
+    données gardées plus de 30 jours) ;
+  - seuils des pépites ; classe « abonnés masqués » ; sujets précis rattachés à leur grand thème ; figure
+    « par appareil » ;
+  - ne dessiner que les figures visibles (« Les vidéos » et « Les chaînes » frôlent les 200 ms au pire) ;
+    largeurs sous 1 100 px ; script de mesure comme outil du dépôt ; logos ronds dans les étiquettes
+    d'ECharts ; un seul avertissement de couverture sur « Le temps » ; badges recalculés quand la méthode du
+    temps regardé change ;
+  - `.claude/launch.json` : toujours ni ignoré ni commité.
