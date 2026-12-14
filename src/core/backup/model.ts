@@ -1,7 +1,7 @@
 /**
  * Row schemas of a YT-Historian backup (docs/01-ARCHITECTURE.md §6.1).
  *
- * Copied from YT-Historian `src/core/model.ts`, commit fc9ade9 (05/12/2026), not imported (D-26,
+ * Copied from YT-Historian `src/core/model.ts`, commit 6555a40 (14/12/2026), not imported (D-26,
  * docs/04-SOURCES.md §5). Adaptations: `VideoStateRowSchema` left out (derived state, never in a backup);
  * otherwise unchanged, so that a file the extension writes validates here exactly as it does there. Every table
  * keeps its schema, read tables or not: the whole file is validated before anything is used.
@@ -39,15 +39,23 @@ export type Availability = (typeof AVAILABILITIES)[number];
 export const META_SOURCES = ['takeout', 'history_scrape', 'watch_tracker', 'data_api'] as const;
 export type MetaSource = (typeof META_SOURCES)[number];
 
-/** 'takeout', 'portability' and 'app' (the v1 player) only come from the v1 migration. */
+/**
+ * 'takeout', 'portability' and 'app' (the v1 player) only come from the v1 migration. 'my_activity' (D-78): the
+ * exact instant that Google's "My Activity" page gives to a viewing the history sync knows by its day only.
+ */
 export const WATCH_EVENT_SOURCES = [
   'takeout',
   'portability',
   'history_scrape',
   'watch_tracker',
   'app',
+  'my_activity',
 ] as const;
 export type WatchEventSource = (typeof WATCH_EVENT_SOURCES)[number];
+
+/** Devices of a "My Activity" entry ("Web", "Android"…), as Google names them (D-78). */
+export const MAX_DEVICES = 5;
+export const DeviceSchema = z.string().min(1).max(40);
 
 export const WATCH_PRECISIONS = ['exact', 'day'] as const;
 export type WatchPrecision = (typeof WATCH_PRECISIONS)[number];
@@ -62,6 +70,9 @@ export const SYNC_RUN_KINDS = [
   'history_full',
   'history_incremental',
   'enrich',
+  /** Reads of Google's "My Activity" page (D-78): after each history sync, the whole of it after a full one. */
+  'activity_incremental',
+  'activity_full',
 ] as const;
 export type SyncRunKind = (typeof SYNC_RUN_KINDS)[number];
 
@@ -97,7 +108,12 @@ export const VideoRowSchema = z.strictObject({
 });
 export type VideoRow = z.infer<typeof VideoRowSchema>;
 
-/** One viewing: an exact instant (Takeout, tracker) or the day of a history section (precision 'day'). */
+/**
+ * One viewing: an exact instant (Takeout, tracker, My Activity) or the day of a history section (precision
+ * 'day'). Schema version 4 (D-79): `devices`, the devices "My Activity" names for its entry, and `historyDay`,
+ * the day of the history sync that a 'my_activity' viewing dates (its local day, or its UTC day when YouTube
+ * filed it there, D-76); both null for any other source.
+ */
 export const WatchEventRowSchema = z
   .strictObject({
     id: z.number().int().positive(),
@@ -105,6 +121,8 @@ export const WatchEventRowSchema = z
     watchedAt: z.string(),
     precision: z.enum(WATCH_PRECISIONS),
     source: z.enum(WATCH_EVENT_SOURCES),
+    devices: nullable(z.array(DeviceSchema).min(1).max(MAX_DEVICES)),
+    historyDay: nullable(DaySchema),
   })
   .refine(
     (event) =>
@@ -112,7 +130,11 @@ export const WatchEventRowSchema = z
         ? DaySchema.safeParse(event.watchedAt).success
         : IsoDateTimeSchema.safeParse(event.watchedAt).success,
     { path: ['watchedAt'], message: 'watchedAt does not match its precision' },
-  );
+  )
+  .refine((event) => (event.source === 'my_activity') === (event.historyDay !== null), {
+    path: ['historyDay'],
+    message: 'historyDay is set for a my_activity viewing, and only for one',
+  });
 export type WatchEventRow = z.infer<typeof WatchEventRowSchema>;
 
 /**

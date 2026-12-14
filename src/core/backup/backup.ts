@@ -3,7 +3,7 @@
  * document, versioned. The WHOLE file is validated (rows, counts, unique keys, references) before anything is
  * used; a single defect stops the preparation.
  *
- * Copied from YT-Historian `src/core/backup.ts`, commit fc9ade9 (05/12/2026), not imported (D-26,
+ * Copied from YT-Historian `src/core/backup.ts`, commit 6555a40 (14/12/2026), not imported (D-26,
  * docs/04-SOURCES.md §5). Adaptations:
  * - no `SettingsSchema`: the extension's settings are read as an opaque object (or null), never interpreted
  *   nor copied anywhere;
@@ -11,7 +11,9 @@
  * - `removalTokens` is validated with the rest of the file and never copied into any output (01 §6.1).
  *
  * Version 2 adds the table `removalAttempts`; a version 1 file is read as a version 2 file without attempts.
- * Any other version is refused (`unsupported_version`): the schemas must then be copied again (D-26).
+ * Version 3 (YT-Historian D-79) adds `devices` and `historyDay` to the viewings and the values of "My Activity"
+ * (source 'my_activity', runs 'activity_*', its D-78); a version 1 or 2 file is read with both null on every
+ * viewing. Any other version is refused (`unsupported_version`): the schemas must then be copied again (D-26).
  */
 import { z } from 'zod';
 import {
@@ -27,9 +29,9 @@ import {
 } from './model.ts';
 
 export const BACKUP_FORMAT = 'yt-historian-backup';
-export const BACKUP_VERSION = 2;
-/** Versions read (version 1 is converted). */
-export const READABLE_BACKUP_VERSIONS = [1, BACKUP_VERSION] as const;
+export const BACKUP_VERSION = 3;
+/** Versions read (versions 1 and 2 are converted). */
+export const READABLE_BACKUP_VERSIONS = [1, 2, BACKUP_VERSION] as const;
 /** File name suffix (matched by .gitignore: backups are personal data). */
 export const BACKUP_EXTENSION = '.yth-backup.json.gz';
 
@@ -207,20 +209,34 @@ export async function decodeBackup(bytes: Uint8Array): Promise<Backup> {
   return parseBackup(json);
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 /**
  * A version 1 document as a version 2 one: the same tables plus `removalAttempts`, empty. Anything else is left
  * as it is, for the validation to judge.
  */
 function upgradeFromV1(json: Record<string, unknown>): Record<string, unknown> {
-  const isRecord = (value: unknown): value is Record<string, unknown> =>
-    typeof value === 'object' && value !== null && !Array.isArray(value);
   const { counts, data } = json;
   return {
     ...json,
-    version: BACKUP_VERSION,
+    version: 2,
     counts: isRecord(counts) && !('removalAttempts' in counts) ? { ...counts, removalAttempts: 0 } : counts,
     data: isRecord(data) && !('removalAttempts' in data) ? { ...data, removalAttempts: [] } : data,
   };
+}
+
+/**
+ * A version 2 document as a version 3 one (YT-Historian D-79): every viewing gets `devices` and `historyDay`,
+ * null (no viewing came from "My Activity" before). Anything else is left as it is, for the validation to judge.
+ */
+function upgradeFromV2(json: Record<string, unknown>): Record<string, unknown> {
+  const { data } = json;
+  if (!isRecord(data) || !Array.isArray(data.watchEvents)) return { ...json, version: BACKUP_VERSION };
+  const watchEvents = data.watchEvents.map((event: unknown) =>
+    isRecord(event) ? { devices: null, historyDay: null, ...event } : event,
+  );
+  return { ...json, version: BACKUP_VERSION, data: { ...data, watchEvents } };
 }
 
 /** Validates a decoded document (any readable version, converted); throws BackupError. */
@@ -230,7 +246,9 @@ export function parseBackup(json: unknown): Backup {
   if (!(READABLE_BACKUP_VERSIONS as readonly number[]).includes(head.data.version)) {
     throw new BackupError('unsupported_version', `Unsupported backup version ${head.data.version}`);
   }
-  const document = head.data.version === 1 ? upgradeFromV1(json as Record<string, unknown>) : json;
+  let document = json as Record<string, unknown>;
+  if (head.data.version === 1) document = upgradeFromV1(document);
+  if (head.data.version <= 2) document = upgradeFromV2(document);
   const parsed = BackupSchema.safeParse(document);
   if (!parsed.success) {
     const first = parsed.error.issues.slice(0, 5).map((issue) => `${issue.path.join('.')}: ${issue.message}`);

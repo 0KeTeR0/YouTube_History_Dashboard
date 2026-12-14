@@ -76,9 +76,10 @@ export function CoverageLine(props: { coverage: HourCoverage }) {
         <div class="banner compact" role="note">
           <span>
             <b>Couverture faible : moins de 90 % des visionnages ont leur heure.</b>
-            Ceux qui ne l'ont pas, connus par la seule synchronisation de l'historique, sont surtout les
-            visionnages faits hors de Chrome (téléphone, télévision) : ces figures les ignorent et penchent
-            vers les heures passées sur l'ordinateur.
+            Ceux qui ne l'ont pas sont connus par la seule synchronisation de l'historique : « Mon activité »
+            de Google ne les a pas datés (YT-Historian la lit après chaque synchro, et toute entière après une
+            synchro complète). Ces figures les ignorent ; faits surtout hors de Chrome (téléphone,
+            télévision), ils les font pencher vers les heures passées sur l'ordinateur.
           </span>
         </div>
       ) : null}

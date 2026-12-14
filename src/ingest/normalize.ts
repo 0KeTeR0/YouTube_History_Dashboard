@@ -4,7 +4,10 @@
  * - a VIEWING is a video × a local day (Europe/Paris, D-16, D-28), whatever the source: the exact openings and
  *   the history sync's day entry of a video on the same local day make one viewing;
  * - its hour is that of its first exact opening; `opens` counts its exact openings, two of different sources
- *   less than an hour apart being one opening seen twice (D-35, rule 6 of YT-Historian);
+ *   less than an hour apart being one opening seen twice (D-35, rule 6 of YT-Historian). An exact opening is a
+ *   viewing of the tracker, of the Takeout of YT-Historian's v1, or one that YT-Historian dated by reading
+ *   Google's "My Activity" (source 'my_activity', D-85): it removed the sync day it dates, so that viewing is
+ *   one video × its local day like any other;
  * - its bar follows D-17 (src/ingest/bar.ts, D-33);
  * - every date field is precomputed (D-19);
  * - a GONE video has neither channel nor duration (01 §3, D-34); videos without viewing and channels without a
@@ -149,6 +152,7 @@ export function normalizeBackup(data: BackupData, timeZone: string): NormalizedD
   let readingsBeforeViewing = 0;
   let mergedOpenings = 0;
   let viewingsWithoutHour = 0;
+  let hourFromActivity = 0;
   let viewingsWithBar = 0;
   let duplicateViewings = 0;
   let goneVideos = 0;
@@ -189,6 +193,7 @@ export function normalizeBackup(data: BackupData, timeZone: string): NormalizedD
       const opens = countOpenings(draft.exact);
       mergedOpenings += draft.exact.length - opens;
       const bar = attribution.bars[position] ?? null;
+      if (first?.event.source === 'my_activity') hourFromActivity++;
       if (first === undefined) {
         viewingsWithoutHour++;
         if (draft.dayEvents.some((event) => covered.has(event.id))) duplicateViewings++;
@@ -229,6 +234,7 @@ export function normalizeBackup(data: BackupData, timeZone: string): NormalizedD
     },
     viewings: viewings.length,
     viewingsWithoutHour,
+    hourFromActivity,
     viewingsWithBar,
     mergedOpenings,
     duplicates: covered.size,

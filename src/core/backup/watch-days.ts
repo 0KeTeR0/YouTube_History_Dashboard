@@ -7,9 +7,11 @@
  * Portability) also covers its UTC day: the YouTube history files about 7 % of the viewings made between local
  * and UTC midnight under their UTC day, the day before (docs/04-SOURCES.md §2). Viewings of the passive tracker
  * do not: they are filed under their local day, and a sync day before one of them can be a real viewing on
- * another device.
+ * another device. A viewing read in "My Activity" (YT-Historian D-78) covers its local day and the sync day it
+ * dates (`historyDay`), which is its UTC day only when the history filed it there: when the history lists the
+ * video on both days, the other day is another viewing.
  *
- * Copied from YT-Historian `src/core/watch-days.ts`, commit fc9ade9 (05/12/2026), not imported (D-26).
+ * Copied from YT-Historian `src/core/watch-days.ts`, commit 6555a40 (14/12/2026), not imported (D-26).
  * Adaptations: `localDay` comes from ../time.ts; the time zone is always passed by the caller (Europe/Paris,
  * D-28); `isDayCovered` left out (unused).
  */
@@ -22,12 +24,20 @@ export const EXPORT_SOURCES = ['takeout', 'portability'] as const satisfies read
 const isExportSource = (source: string | undefined): boolean =>
   (EXPORT_SOURCES as readonly (string | undefined)[]).includes(source);
 
-type Viewing = Pick<WatchEventRow, 'watchedAt' | 'precision'> & { source?: string };
+type Viewing = Pick<WatchEventRow, 'watchedAt' | 'precision'> & {
+  source?: string;
+  /** The sync day a 'my_activity' viewing dates (YT-Historian D-78). */
+  historyDay?: string | null;
+};
 
 /** The days of the history sync that an exact viewing covers (none for a day viewing). */
 export function coveredDays(viewing: Viewing, timeZone: string): string[] {
   if (viewing.precision !== 'exact') return [];
   const local = localDay(viewing.watchedAt, timeZone);
+  if (viewing.source === 'my_activity') {
+    const dated = viewing.historyDay;
+    return dated === undefined || dated === null || dated === local ? [local] : [local, dated];
+  }
   if (!isExportSource(viewing.source)) return [local];
   const utc = localDay(viewing.watchedAt, 'UTC');
   return utc === local ? [local] : [local, utc];

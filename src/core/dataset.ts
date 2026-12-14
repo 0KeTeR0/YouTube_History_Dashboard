@@ -15,7 +15,7 @@ export const DATASET_FORMAT = 'yohida-dataset';
 /** Address where the local servers serve the dataset to the interface (D-20). */
 export const DATASET_URL = '/data/dataset.json';
 /** Version 2 (P7, D-81): the `api` fields of the videos and channels, their categories and topics. */
-export const DATASET_VERSION = 2;
+export const DATASET_VERSION = 3;
 
 const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/, 'not a SHA-256 digest');
 const Count = z.number().int().nonnegative();
@@ -38,8 +38,6 @@ export const DatasetSourcesSchema = z.strictObject({
   }),
   /** Data API cache (P7, 01 §6.4): fingerprint of its data files; null without any cache. */
   apiCache: z.strictObject({ sha256: Sha256Schema }).nullable(),
-  /** Takeout export (P8). */
-  takeout: z.null(),
   /** SHA-256 of the preparation code (src/core without query/, src/ingest). */
   builder: Sha256Schema,
 });
@@ -57,6 +55,8 @@ export const DatasetReportSchema = z.strictObject({
   viewings: Count,
   /** Viewings with only the day (no exact opening). */
   viewingsWithoutHour: Count,
+  /** Viewings whose hour comes from Google's "My Activity", read by YT-Historian (D-85). */
+  hourFromActivity: Count,
   /** Viewings with a bar (D-17); the others are "without bar" (D-09). */
   viewingsWithBar: Count,
   /** Exact openings merged with another source's opening less than an hour apart (D-35). */

@@ -651,8 +651,8 @@ export function DiscoveryCard(props: { figure: DiscoveryFigure; range: DayRange 
         <div class="banner compact" role="note">
           <span>
             <b>Couverture faible : moins de 90 % des découvertes ont leur heure.</b> Celles qui ne l'ont pas,
-            connues par la seule synchronisation de l'historique, sont surtout faites hors de Chrome
-            (téléphone, télévision) : la figure les compte à part, sans chemin.
+            connues par la seule synchronisation de l'historique, n'ont pas été datées par « Mon activité » de
+            Google (lue par YT-Historian) : la figure les compte à part, sans chemin.
           </span>
         </div>
       ) : null}

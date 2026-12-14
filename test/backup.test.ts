@@ -12,25 +12,55 @@ import {
   readBackupCandidate,
   readBackupHead,
 } from '../src/ingest/backup-file.ts';
-import { backupDocument, gzipJson, sampleTables } from './fixtures/backup.ts';
+import { activity, backupDocument, gzipJson, sampleTables } from './fixtures/backup.ts';
 
 const folder = () => mkdtempSync(join(tmpdir(), 'yohida-backups-'));
 
 describe('decodeBackup (copied from YT-Historian)', () => {
-  it('reads a version 2 backup', async () => {
+  it('reads a version 2 backup as a version 3 one, without devices nor dated day', async () => {
     const backup = await decodeBackup(gzipJson(backupDocument(sampleTables())));
-    expect(backup.version).toBe(2);
+    expect(backup.version).toBe(3);
     expect(backup.data.videos).toHaveLength(4);
+    expect(
+      backup.data.watchEvents.every((event) => event.devices === null && event.historyDay === null),
+    ).toBe(true);
   });
 
-  it('reads a version 1 backup as a version 2 one, without removal attempts', async () => {
+  it('reads a version 1 backup as a current one, without removal attempts', async () => {
     const backup = await decodeBackup(gzipJson(backupDocument(sampleTables(), { version: 1 })));
-    expect(backup.version).toBe(2);
+    expect(backup.version).toBe(3);
     expect(backup.data.removalAttempts).toEqual([]);
   });
 
+  it('reads a version 3 backup: viewings dated by "My Activity", with their devices and dated day', async () => {
+    const tables = sampleTables();
+    tables.watchEvents = [
+      ...(tables.watchEvents ?? []),
+      activity(3, '2025-06-03T23:30:00.000Z', '2025-06-03', ['Web', 'Android']),
+    ];
+    const backup = parseBackup(backupDocument(tables, { version: 3 }));
+    expect(backup.data.watchEvents.at(-1)).toMatchObject({
+      source: 'my_activity',
+      devices: ['Web', 'Android'],
+      historyDay: '2025-06-03',
+    });
+    // A my_activity viewing without its dated day, or another viewing with one, is refused.
+    const broken = (patch: Record<string, unknown>, index: number) => {
+      const document = backupDocument(tables, { version: 3 }) as { data: { watchEvents: object[] } };
+      document.data.watchEvents[index] = { ...document.data.watchEvents[index], ...patch };
+      return document;
+    };
+    const last = (tables.watchEvents?.length ?? 1) - 1;
+    expect(() => parseBackup(broken({ historyDay: null }, last))).toThrow(
+      expect.objectContaining({ code: 'invalid' }),
+    );
+    expect(() => parseBackup(broken({ historyDay: '2025-06-03' }, 0))).toThrow(
+      expect.objectContaining({ code: 'invalid' }),
+    );
+  });
+
   it('refuses an unknown version', () => {
-    const document = backupDocument(sampleTables(), { version: 3 });
+    const document = backupDocument(sampleTables(), { version: 4 });
     expect(() => parseBackup(document)).toThrow(expect.objectContaining({ code: 'unsupported_version' }));
   });
 
@@ -148,7 +178,7 @@ describe('decodeBackupFile', () => {
   it('explains an unknown format version in French', async () => {
     const dir = folder();
     const path = join(dir, 'future.yth-backup.json.gz');
-    writeFileSync(path, gzipJson(backupDocument(sampleTables(), { version: 3 })));
+    writeFileSync(path, gzipJson(backupDocument(sampleTables(), { version: 4 })));
     await expect(decodeBackupFile(readBackupCandidate(path))).rejects.toThrow(
       /YT-Historian a changé son format : mettre à jour la copie des schémas/,
     );

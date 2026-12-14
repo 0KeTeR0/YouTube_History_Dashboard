@@ -117,7 +117,7 @@ describe('npm run ingest', () => {
     const context = setup();
     writeFileSync(
       join(context.backups, 'future.yth-backup.json.gz'),
-      gzipJson(backupDocument(sampleTables(), { version: 3 })),
+      gzipJson(backupDocument(sampleTables(), { version: 4 })),
     );
     await expect(run(context)).rejects.toThrow(/YT-Historian a changé son format/);
     expect(existsSync(context.datasetPath)).toBe(false);
