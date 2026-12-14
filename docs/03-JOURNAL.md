@@ -928,3 +928,55 @@ Points ouverts pour la suite :
   badges recalculés sur toutes les pages qui les lisent quand la méthode du temps regardé change ; largeurs
   sous 1 100 px non mesurées.
 - `.claude/launch.json` : toujours ni ignoré ni commité.
+
+## 2026-12-14 — P8 — L'heure par « Mon activité »
+
+Branche / commits : `feat/p8-heures` (l'ancienne `feat/p8-takeout`, sans commit, renommée), deux commits ; la
+fusion dans `main` revient à la revue de l'orchestration ; rien de poussé (D-32). Dans YT-Historian, à ma demande : branche `feat/mon-activite`, fusionnée
+dans son `main` (`6555a40`), pas poussée.
+
+Fait :
+- P8 redéfinie à ma demande (relayée par l'orchestration) : YT-Historian lit « Mon activité » de Google, plutôt
+  qu'un import Takeout dans YT-HD. Étude de faisabilité, puis code, tests et essais réels dans YT-Historian
+  (consignés dans son propre journal) ; ici, l'étape YT-HD.
+- Copie des schémas de YT-Historian au commit `6555a40` : format de sauvegarde 3 (`devices`, `historyDay`,
+  source `my_activity`, synchros `activity_*`), conversion des formats 1 et 2, jours couverts selon
+  `historyDay` ; en-têtes des copies mis à jour.
+- Normalisation : un visionnage daté par « Mon activité » a son heure, sa minute, son instant et une ouverture ;
+  le rapport compte `hourFromActivity` (et la ligne « heure par « Mon activité » » du rapport de préparation).
+- Dataset en version 3 (D-86) : `my_activity` admis dans `sources`, `sources.takeout` retiré.
+- Avertissements de couverture de « Le temps » et des chemins de découverte reformulés (D-59 par D-85).
+- Tests synthétiques : lecture des formats 1 à 3 et refus du 4 ; `historyDay` exigé pour `my_activity` et
+  seulement pour lui ; heure et ouverture ; visionnage de fin de soirée rangé par l'Historique sous son jour UTC ;
+  une vidéo listée quatre jours pour trois heures (cas vu en réel) ; ouverture commune avec le suivi (D-35).
+- Mesures sur mes données (comptes dans `private/`) : rejeu des entrées de « Mon activité » relevées par le build
+  de dev sur ma dernière sauvegarde quotidienne, avec le code de YT-Historian, puis préparation par YT-HD :
+  nombre de visionnages identique ; couverture de l'heure nettement en hausse sur les dernières semaines, de
+  nouveau au-dessus du seuil de D-59, presque inchangée sur tout l'historique. Instants identiques à ceux
+  du Takeout, à la seconde. `npm run ingest -- --no-api` et `npm run verify` sur la sauvegarde actuelle
+  (format 2) : écart nul.
+
+Problèmes rencontrés (et résolution ou contournement) :
+- Les essais réels de YT-Historian ont montré trois défauts, corrigés là-bas avant sa fusion : des jours datés
+  par le suivi comptés « hors de l'historique » ; une vidéo listée plusieurs jours dont deux entrées de fin de
+  soirée retiraient un jour de trop (d'où `historyDay`) ; la date de la dernière lecture qui survivait à un
+  import.
+- La branche de YT-HD a été renommée sans changer de branche ; aucune branche n'a été changée dans le dossier
+  partagé.
+
+Décisions : D-85 (l'heure par « Mon activité », révise D-13), D-86 (dataset version 3).
+
+Non vérifié en réel : les figures de « Le temps » et des chemins de découverte avec une sauvegarde en format 3
+(ma sauvegarde quotidienne est encore en format 2 : l'extension quotidienne n'est pas encore mise à jour) ;
+200 ms sur « Le temps » non remesurées (couche de requêtes inchangée) ; lecture complète de « Mon activité »
+(« Synchro complète ») pas encore lancée.
+
+Points ouverts pour la suite :
+- Ordre : mettre à jour l'extension quotidienne de YT-Historian (`npm run install:local`, puis ⟳) seulement
+  maintenant que YT-HD lit le format 3 ; puis, si je le veux, une « Synchro complète » pour dater aussi les
+  anciens visionnages connus par leur jour.
+- Après la première sauvegarde quotidienne en format 3 : relancer `npm start -- --no-api`, voir la couverture
+  monter dans « Le temps », puis `npm run verify`.
+- Une figure « par appareil » (`devices`, non repris dans le dataset).
+- Revue et fusion de `feat/p8-heures` dans `main` par l'orchestration ; rien de poussé : `main` de YT-HD et de
+  YT-Historian attendent mon accord.

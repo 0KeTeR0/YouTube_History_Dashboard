@@ -16,7 +16,7 @@
 | P5 | Ma relation avec les chaînes (§6) : badges, histoires, vues d'ensemble | Fait (08/12/2026) |
 | P6 | Rétrospective annuelle (§8) | Fait (09/12/2026) |
 | P7 | Data API : client, cache, quota ; thèmes et langues (§9) et éléments API de §2, §5, §7 | Fait (10/12/2026) |
-| P8 | Import Takeout facultatif : l'heure des visionnages « jour » (D-13) | À faire |
+| P8 | L'heure des visionnages faits hors de Chrome, par « Mon activité » lue par YT-Historian (D-85) | Fait (14/12/2026) |
 
 Pour toutes les phases à partir de P1 : chaque figure suit les réglages et filtres globaux (ou dit pourquoi
 elle ne le fait pas), ouvre la liste « détailler » au clic sur ses éléments (§2), suit le thème clair et sombre,
@@ -342,7 +342,31 @@ médianes de 120 à 150 ms, 2 changements sur 84 un peu au-delà, comme en P5) �
 
 Fait : décisions D-77 à D-84 ; comptes, mesures et propositions dans `private/` ; journal du 10/12/2026.
 
-## P8 — Import Takeout facultatif
+## P8 — L'heure par « Mon activité »
+
+Redéfinie le 14/12/2026 (D-85, à ma demande) : plutôt qu'un import Takeout dans YT-HD, YT-Historian lit
+« Mon activité » de Google après chaque synchro et donne l'heure exacte aux visionnages qu'il ne connaissait que
+par leur jour (ses D-78 à D-80, faites dans son dépôt). YT-HD lit sa sauvegarde en version 3 et traite ces
+instants comme des ouvertures exactes.
+
+- Copie des schémas de YT-Historian au commit `6555a40` (D-26) : format de sauvegarde 3 (`devices`,
+  `historyDay`, source `my_activity`), versions 1 et 2 toujours lues ; jours couverts selon `historyDay`.
+- Un visionnage daté par « Mon activité » reçoit `at`, `hour`, `minute` et une ouverture (D-35 entre sources) ;
+  le rapport compte ces visionnages (`hourFromActivity`). Dataset en version 3 (D-86).
+- Avertissement de couverture (D-59) de « Le temps » et des chemins de découverte reformulé.
+- L'appareil n'entre pas dans le dataset (une figure « par appareil » pourra venir plus tard).
+
+Terminé quand : ☑ propositions validées par moi et consignées (01 §4 : D-85, D-86) ☑ format relevé (01 §6.1,
+04 §1) ☑ nombre de visionnages identique avant et après (tests ; et sur mes données, par un rejeu des entrées
+de « Mon activité » sur ma sauvegarde) ☑ `npm run verify` : écart nul ☑ couverture de l'heure en hausse,
+mesurée sur la préparation (dans `private/`) ☐ vue dans les figures de P3 et P5 : attend la première
+sauvegarde quotidienne en version 3 ☐ 200 ms sur « Le temps » non remesurées (couche de requêtes et taille du
+dataset inchangées) ☑ cas testés (minuit UTC et `historyDay`, une vidéo sur quatre jours pour trois heures,
+heure déjà connue par le suivi) ☑ verts ☑ documentation.
+
+Fait : décisions D-85 et D-86 ; mesures dans `private/` ; journal du 14/12/2026.
+
+### Abandonné : import Takeout facultatif (consigne initiale)
 
 - Lecture de `watch-history.json` d'un export Takeout (01 §6.5) ; posts, publicités et recherches écartés.
 - Donne l'heure exacte aux visionnages « jour » qu'il retrouve (même vidéo, même jour local, ou jour UTC du

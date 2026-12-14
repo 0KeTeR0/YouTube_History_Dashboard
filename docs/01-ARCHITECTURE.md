@@ -38,7 +38,6 @@ sauvegarde ou de YT-Historian (D-08).
 ```mermaid
 flowchart LR
   BK["Téléchargements\YT-Historian\<br/>*.yth-backup.json.gz<br/>(sauvegarde quotidienne)"]
-  TK["Export Takeout<br/>watch-history.json<br/>(facultatif, P8)"]
   API["YouTube Data API v3<br/>(clé .env, lecture seule, P7)"]
   subgraph NODE["Préparation : Node 26 (src/ingest, tools/)"]
     ING["ingest : lecture zod,<br/>normalisation, contrôles"]
@@ -51,7 +50,6 @@ flowchart LR
     VIEWS["pages, figures ECharts,<br/>listes, fiches"]
   end
   BK --> ING
-  TK -.-> ING
   ING <--> CACHE
   CACHE <-.-> API
   ING --> DS
@@ -97,9 +95,10 @@ Code (✓ : créé ; le reste arrive avec les phases) :
    lots de 50, quatre appels à la fois, dans le budget du jour de quota (§5.3, D-78) ; le cache est écrit en
    chemin, si bien qu'un arrêt garde ce qui est reçu. Les champs `api` du dataset se tirent ensuite du cache
    seul (D-81). Sans clé, ou avec `--no-api`, le cache est lu et le rapport dit ce qui reste à demander, pour
-   combien d'unités. (P8) par l'heure d'un Takeout.
+   combien d'unités. L'heure des visionnages faits hors de Chrome vient de la sauvegarde elle-même : YT-Historian
+   la tire de « Mon activité » de Google (P8, D-85).
 6. **Écrire** `data/dataset.json` (fichier temporaire puis renommage) avec l'empreinte de ses sources : la
-   sauvegarde, le cache, le Takeout et le code de préparation (SHA-256 de `src/core` hors `query/` et de
+   sauvegarde, le cache et le code de préparation (SHA-256 de `src/core` hors `query/` et de
    `src/ingest`). Si rien n'a changé et que rien ne reste à demander, rien n'est réécrit, sans aucun appel ;
    `--force` refait tout (D-38).
 7. `npm start` (`tools/start.ts`, D-47) enchaîne : préparation par `ingest()` si besoin, avec son rapport (et
@@ -261,7 +260,7 @@ dataset ─▶ temps regardé de chaque visionnage selon les réglages (méthode
 | **Vidéo** | Une vidéo de la sauvegarde (jamais un Short, D-02) : identifiant, titre, chaîne, durée, date de publication, sorte (`video`, `live`, `music`, `unknown`) |
 | **Vidéo disparue** | Vidéo sans chaîne ni durée : supprimée ou privée avant d'avoir été enrichie (de l'ordre de 10 % des vidéos ; dans la sauvegarde, ce sont les vidéos `unavailable`, D-34). Ses visionnages comptent, mais pour un temps regardé nul ; un filtre global les inclut ou non |
 | **Chaîne** | Une chaîne de la sauvegarde, avec son nom et son logo (`avatarUrl`). Le dataset ne garde que les vidéos vues au moins une fois et leurs chaînes (D-34) |
-| **Ouverture** | Un instant exact de la sauvegarde (Takeout, suivi de lecture de YT-Historian). Le Takeout note chaque ouverture d'une vidéo, plusieurs le même jour. Deux ouvertures de sources différentes à moins d'une heure d'écart sont la même, vue deux fois (D-35) |
+| **Ouverture** | Un instant exact de la sauvegarde (Takeout, suivi de lecture de YT-Historian, « Mon activité » lue par YT-Historian, D-85). Le Takeout note chaque ouverture d'une vidéo, plusieurs le même jour. Deux ouvertures de sources différentes à moins d'une heure d'écart sont la même, vue deux fois (D-35) |
 | **Visionnage** | **Une vidéo × un jour local** (fuseau Europe/Paris, D-16, D-28), quelle que soit la source : les ouvertures et l'entrée « jour » de la synchro d'une même vidéo le même jour local n'en font qu'un |
 | **Heure connue** | Le visionnage a au moins une ouverture exacte ; son heure est celle de sa **première ouverture** du jour. Sinon il n'a que le jour (synchro de l'historique) |
 | **Couverture de l'heure** | Part des visionnages retenus qui ont l'heure. Toute figure qui dépend de l'heure n'utilise que ceux-là et **affiche sa couverture** (« heure connue pour x % des visionnages de la période », D-13) ; en dessous de 90 %, un avertissement (D-59) |
@@ -325,7 +324,7 @@ entre parenthèses).
 | D-10 | Cadrage | **Historique des recherches hors périmètre** | Pas utile (C-10) |
 | D-11 | Cadrage | **Dossier du projet : `%USERPROFILE%\Desktop\Vrac_\YT_HD`**, copie de travail du dépôt de D-07. L'ancien clone `Desktop\YouTube_History_Dashboard` ne sert plus et n'est jamais modifié | Dossier préparé pour le projet (C-11) |
 | D-12 | Cadrage | **Catalogue des figures et données validé** ; sa version sans données personnelles est `docs/05-CATALOGUE.md`, qui fait foi pour les phases | La liste d'origine ne suffisait pas (C-12) |
-| D-13 | Cadrage | **Heure des visionnages** : pas d'import Takeout dans YT-Historian. Les figures qui demandent l'heure (journée, carte heure × jour, séances, chemins de découverte) n'utilisent que les visionnages à l'heure connue et **affichent leur couverture**. L'import Takeout de YT-HD est une **phase facultative, après le cœur** (P8) : il ne fait que donner l'heure exacte aux visionnages « jour » (même vidéo, même jour, tolérance UTC de D-76 de YT-Historian), **sans en ajouter** | YT-Historian est continu, le Takeout ponctuel, et seul YT-HD a besoin de l'heure. Depuis que YT-Historian n'importe plus de Takeout, l'heure manque pour environ la moitié des visionnages récents, et ceux qui l'ont viennent tous de Chrome (biais) (C-13) |
+| D-13 | Cadrage | **Heure des visionnages** : pas d'import Takeout dans YT-Historian. Les figures qui demandent l'heure (journée, carte heure × jour, séances, chemins de découverte) n'utilisent que les visionnages à l'heure connue et **affichent leur couverture**. L'import Takeout de YT-HD est une **phase facultative, après le cœur** (P8) : il ne fait que donner l'heure exacte aux visionnages « jour » (même vidéo, même jour, tolérance UTC de D-76 de YT-Historian), **sans en ajouter**. *Révisée le 14/12/2026 par D-85 : pas d'import Takeout dans YT-HD non plus ; l'heure vient de « Mon activité », lue par YT-Historian* | YT-Historian est continu, le Takeout ponctuel, et seul YT-HD a besoin de l'heure. Depuis que YT-Historian n'importe plus de Takeout, l'heure manque pour environ la moitié des visionnages récents, et ceux qui l'ont viennent tous de Chrome (biais) (C-13) |
 | D-14 | Cadrage | **YouTube Data API** seulement pour ce qui manque à la sauvegarde : vues, likes, nombre total de vidéos et abonnés d'une chaîne, catégorie, sujets et langue des vidéos (quelques centaines d'unités, une fois). Clé dans `.env`, réponses gardées sur disque : le quota n'est jamais dépensé deux fois pour la même vidéo ou chaîne | Proposition validée au cadrage |
 | D-15 | Cadrage | **Préparation hors du navigateur** : `npm start` lit la sauvegarde, prépare `data/dataset.json` (jamais commité) si une source a changé, puis lance l'interface | Proposition validée au cadrage ; l'interface ne parse jamais la sauvegarde |
 | D-16 | Cadrage | **Un visionnage = une vidéo × un jour local** (Europe/Paris), quelle que soit la source | Le Takeout compte chaque ouverture, la synchro une entrée par jour : seule l'unité « jour » est commune (anomalie C, 04-SOURCES) |
@@ -371,7 +370,7 @@ entre parenthèses).
 | D-56 | 08/12/2026 (P3) | **Journée de 5 h à 5 h** (proposition validée, mesurée sur mes données) : pour les figures de l'heure, un visionnage avant 5 h appartient à la journée de la veille : plage d'activité, jour et début des séances, lignes de la carte heure × jour (la nuit du vendredi au samedi est sur la ligne du vendredi). La répartition par heure garde les heures de l'horloge, son axe commence à 5 h ; la répartition par jour de la semaine garde le jour du calendrier. Le `day` du dataset et les autres pages ne changent pas | 5–6 h est le creux de ma journée ; une bonne part des visionnages d'après minuit continuent une séance de la soirée ; coupées à minuit ou à 2 h, beaucoup de journées auraient une plage de près de 24 h et des séances seraient coupées en deux, presque aucune à 5 h (mesures dans `private/`) |
 | D-57 | 08/12/2026 (P3) | **Séance** (proposition validée) : suite maximale de visionnages à l'heure connue, dans l'ordre de leur première ouverture, chacun ouvert moins de 30 min (strictement) après la **fin estimée** la plus tardive de la séance jusque-là (ouverture + temps regardé selon les réglages) ; durée : de la première ouverture à la fin estimée la plus tardive ; un visionnage isolé est une séance d'un seul (la figure en donne la part) ; une séance appartient à la journée de son début ; début typique : médiane des débuts sur la journée, avec les quartiles. Écarts mesurés sur les instants, pas sur l'horloge (changements d'heure). **Pas de nouvelle version du dataset** pour les ouvertures suivantes d'un visionnage | Mesurer l'écart d'un début au suivant couperait toute vidéo de plus de 30 min ; avec la fin estimée, un seuil de 29 ou 31 min change à peine le nombre de séances ; les ouvertures suivantes perdues par le dataset ne touchent qu'une très petite part des visionnages et des séances (mesures dans `private/`) |
 | D-58 | 08/12/2026 (P3) | **Plage d'activité et part de la journée** (proposition validée) : plage d'une journée qui a au moins un visionnage à l'heure connue = de sa première ouverture à sa fin estimée la plus tardive. Part de la plage regardée = somme des temps regardés ÷ somme des plages (temps regardé moyen d'une journée ÷ plage moyenne), sur les visionnages à l'heure connue ; la part des journées au-delà de 100 % (vidéos qui se chevauchent, comptées en entier) est dite sous la figure. Part de 24 h = moyennes de D-50 par jour et par jour actif ÷ 24 h, sur tous les visionnages ; une barre de 24 h montre une journée active moyenne (temps regardé, reste de la plage, reste des 24 h) | « Du premier au dernier visionnage » donnerait une plage nulle aux journées d'un seul visionnage ; le rapport des moyennes ne se laisse pas emporter par les journées courtes ; la part de 24 h reprend la base des moyennes de l'accueil |
-| D-59 | 08/12/2026 (P3) | **Couverture de l'heure** (seuil validé) : chaque figure qui dépend de l'heure affiche « heure connue pour x % des visionnages de la période » (au dixième de pour cent, arrondi vers le bas, avec les comptes, selon tous les filtres) ; en dessous de **90 %**, un avertissement qui dit d'où viennent les visionnages sans heure. La répartition par jour de la semaine utilise tous les visionnages | Les visionnages sans heure sont ceux faits hors de Chrome (connus par la seule synchro) : dès qu'il en manque un dixième, la répartition des heures penche vers les heures passées sur l'ordinateur ; arrondir vers le bas n'affiche jamais 90 % sous le seuil ; sur mes données, seules des périodes récentes passent sous le seuil |
+| D-59 | 08/12/2026 (P3) | **Couverture de l'heure** (seuil validé) : chaque figure qui dépend de l'heure affiche « heure connue pour x % des visionnages de la période » (au dixième de pour cent, arrondi vers le bas, avec les comptes, selon tous les filtres) ; en dessous de **90 %**, un avertissement qui dit d'où viennent les visionnages sans heure. La répartition par jour de la semaine utilise tous les visionnages. *Avertissement reformulé par D-85 : les visionnages sans heure sont ceux que « Mon activité » n'a pas datés* | Les visionnages sans heure sont ceux faits hors de Chrome (connus par la seule synchro) : dès qu'il en manque un dixième, la répartition des heures penche vers les heures passées sur l'ordinateur ; arrondir vers le bas n'affiche jamais 90 % sous le seuil ; sur mes données, seules des périodes récentes passent sous le seuil |
 | D-60 | 08/12/2026 (P3) | **Tranches et figures de l'heure** : tranches `{ kind: 'hour', hour }` (0–23, heure de l'horloge de la première ouverture, visionnages à l'heure connue), `{ kind: 'weekday', weekday }` (0 = lundi, jour du calendrier, tous les visionnages), `{ kind: 'session', from, to }` (instants ISO des premières ouvertures du premier et du dernier visionnage, bornes incluses, `from ≤ to`) ; dans l'URL `hour:1`, `weekday:5`, `session:<instant>..<instant>` ; libellés « De 1 h à 2 h », « Les samedis », « Séance du … à … ». Une case de la carte s'ouvre sur jour du calendrier + heure : la case « nuit du vendredi au samedi, 1 h » ouvre « Les samedis · De 1 h à 2 h ». Répartition par heure : part des visionnages ou du temps regardé à l'heure connue, le temps d'un visionnage compté dans son heure de début ; par jour de la semaine : moyenne par jour de ce type dans les jours de la période ; carte : moyenne par jour du type de sa ligne, les quatre niveaux du calendrier (D-53) aux quartiles des cases non vides ; une bascule « temps regardé / vidéos » par carte ; les dix plus longues séances ouvrent leurs vidéos. `prepareDataset` lit `at` une fois par dataset (`atMs`), jamais dans une boucle de calcul (D-19) | Les tranches reprennent ce que le dataset précalcule (heure et jour locaux) et survivent à une reconstruction ; une part, et des moyennes par jour de la semaine, restent justes sur une période courte ou peu couverte ; la même échelle que le calendrier se lit sans légende nouvelle ; les instants rendent les écarts des séances justes aux changements d'heure |
 | D-61 | 08/12/2026 (P4) | **Découverte face aux filtres** (proposition validée, mesurée sur mes données) : la découverte d'une chaîne est le jour de son premier visionnage sur **tout le dataset**, quels que soient les filtres (colonne `channelDiscovery` de `prepareDataset`) ; les filtres ne décident que des chaînes montrées. « Découvertes » : les chaînes de la sélection découvertes dans les jours de la période, par année de découverte, et leurs moyennes par mois et par an sur les jours de la période (D-50) ; un clic sur une année ouvre la tranche `discovered`. « Suivies depuis le plus longtemps » : de la découverte à la dernière vue retenue dans la période, pour les chaînes vues dans la période | Recalculée sous un filtre, la découverte d'une chaîne changerait d'année avec un réglage de durée ou de temps minimal, ce qui n'a pas de sens pour un « premier jour » ; les écarts mesurés restent petits, sauf sous un filtre de durée, où ils deviendraient trompeurs (mesures dans `private/`) |
 | D-62 | 08/12/2026 (P4) | **Rétention** (seuils validés, rendus réglables à ma demande) : complétion d'une chaîne (D-42) arrondie au pour cent, comme les listes l'affichent ; **finie** à partir de 90 %, **abandonnée** jusqu'à 35 %, parmi les chaînes d'au moins **10 barres** retenues. Nouvelle section `retention` des réglages (`finishedMin` 1–100, `abandonedMax` 0–99 et inférieur à `finishedMin`, `minBars` 1–1 000), réglée dans « Réglages avancés » de la barre latérale par paliers ; une valeur hors défaut affiche une pastille qui la remet aux défauts ; « Tout retirer » aussi. Version des réglages inchangée (section ajoutée, lecture tolérante). La carte montre la complétion moyenne des barres retenues, les chaînes comptées, finies et abandonnées, un nuage complétion × barres (échelle logarithmique, les chaînes sous le minimum en pâle) et les deux listes (finies : la plus haute d'abord ; abandonnées : la plus basse ; à égalité, plus de barres, puis la règle des vidéos) | La barre est très bimodale (vue jusqu'au bout ou juste ouverte) : sous une dizaine de barres, la complétion d'une chaîne est surtout du bruit d'échantillon ; arrondir évite qu'une chaîne affichée « 90 % » ne compte pas comme finie ; le seuil reste un choix, d'où le réglage (mesures dans `private/`) |
@@ -397,6 +396,8 @@ entre parenthèses).
 | D-82 | 09/12/2026 (P7) | **Définitions de l'API** (propositions validées) : langue, catégorie, sujets et grands thèmes, classes de vues et d'abonnés, abonnés masqués à part (§3) ; tranches `category`, `topic`, `language`, `views`, `subscribers`, `hidden` (§2.3) | Ce que l'API donne vraiment ; un abonné masqué n'est pas une petite chaîne ; une vidéo à plusieurs sujets compte pour chacun |
 | D-83 | 09/12/2026 (P7) | **Pépites, catalogue, chiffres actuels** (propositions validées) : pépites, part du catalogue (§3) affichée « > 100 % » au-delà, chaînes les plus explorées parmi celles d'au moins 10 vidéos aujourd'hui, les 20 pépites aux moins de vues ; toute figure de l'API dit « chiffres actuels de YouTube, relevés le …, pas ceux de l'époque » et sa couverture quand elle n'est pas complète ; sans aucune réponse de l'API, une seule note remplace ses figures | Un chiffre d'aujourd'hui sur une vidéo vue il y a des années se lit mal sans le dire |
 | D-84 | 09/12/2026 (P7) | **Chapitre 6 de la rétrospective** (point ouvert de P6, proposition validée) : « Thèmes et langues de l'année », les 5 premières catégories et les 3 premières langues par temps regardé, et leur évolution en points sur les mêmes jours de l'année d'avant (D-75) ; clic : `category` ou `language` + `year` | La page « Thèmes et langues » suit déjà la période ; le chapitre en donne l'essentiel dans l'histoire de l'année |
+| D-85 | 14/12/2026 (P8) | **L'heure par « Mon activité »** (proposition validée ; révise D-13) : YT-HD n'importe pas de Takeout. YT-Historian lit « Mon activité » de Google après chaque synchro (ses D-78 à D-80) et donne l'heure exacte aux visionnages qu'il ne connaissait que par leur jour, sans en ajouter ; YT-HD lit sa sauvegarde en **version 3** (copies des schémas au commit `6555a40`, D-26) et traite ces instants (source `my_activity`) comme toute ouverture exacte : heure, minute, `at`, une ouverture, D-35 entre sources. Les jours de synchro couverts suivent `historyDay` (le jour que l'instant date) ; les doublons de D-30 restent ceux du Takeout. L'appareil (`devices`) n'entre pas dans le dataset. L'avertissement de D-59 dit désormais que les visionnages sans heure sont ceux que « Mon activité » n'a pas datés | La page est plus complète que le Takeout (elle a aussi les visionnages que le Takeout omet), continue, et ses instants sont ceux du Takeout à la seconde (mesuré) ; YT-Historian la lit déjà pour retirer les jours qu'elle date, si bien qu'une heure arrive sans aucune règle d'appariement dans YT-HD |
+| D-86 | 14/12/2026 (P8) | **Dataset version 3** : `sources` des visionnages admet `my_activity` ; `report.hourFromActivity` compte les visionnages dont l'heure vient de « Mon activité » ; `sources.takeout` disparaît (aucun Takeout lu). Un dataset de version 2 est refusé (« relancer npm run ingest ») | Une valeur nouvelle dans une énumération change le contrat (§6.2) ; le nombre de visionnages et le sens des autres champs ne changent pas |
 
 ## 5. Garde-fous
 
@@ -460,12 +461,12 @@ La préparation n'écrit que dans `data/`.
 
 ### 6.1 Sauvegarde consommée (format de YT-Historian)
 
-Référence : 01 §5.1 et §5.3 de YT-Historian (commit `fc9ade9` du 05/12/2026). Un fichier = un document JSON
+Référence : 01 §5.1 et §5.3 de YT-Historian (commit `6555a40` du 14/12/2026). Un fichier = un document JSON
 UTF-8 compressé en gzip :
 
 ```text
 {
-  "format": "yt-historian-backup", "version": 2, "createdAt": "<instant ISO>",
+  "format": "yt-historian-backup", "version": 3, "createdAt": "<instant ISO>",
   "origin": "export" | "auto" | "migrate-v1", "appVersion": "…",
   "counts": { "<table>": n, … },
   "settings": {…} | null,
@@ -474,20 +475,23 @@ UTF-8 compressé en gzip :
 }
 ```
 
-- Versions lues : **1 et 2** (la 1 sans `removalAttempts`) ; toute autre est refusée (D-26). La base de
-  YT-Historian est en version 3 depuis le 05/12 (D-77 de YT-Historian) **sans changer le format** : une
-  sauvegarde écrite après la mise à jour de l'extension ne contient plus les doublons.
+- Versions lues : **1, 2 et 3** (la 1 sans `removalAttempts` ; la 1 et la 2 lues avec `devices` et
+  `historyDay` à `null` sur chaque visionnage) ; toute autre est refusée (D-26). La version 3 (D-79 de
+  YT-Historian, 14/12/2026) ajoute aux visionnages `devices` (appareils nommés par « Mon activité », 1 à 5, ou
+  `null`) et `historyDay` (le jour de synchro qu'un visionnage `my_activity` date, `null` pour toute autre
+  source), la source `my_activity` et les synchros `activity_incremental` et `activity_full` (D-85). Depuis la
+  version 3 de sa base (05/12, D-77 de YT-Historian), une sauvegarde ne contient plus les doublons de D-30.
 - Conventions : instants ISO 8601 UTC, jours `AAAA-MM-JJ`, `null` pour une valeur inconnue.
 - Tables lues : `channels`, `videos`, `watchEvents`, `progressObservations`. Ignorées : `removals`,
   `syncRuns`, `healthEvents`, `removalAttempts`, `settings`. **`removalTokens` n'est jamais repris** (ni
   dataset, ni rapport, ni journal) : ce sont des jetons de suppression de mon historique YouTube.
 - Validation : schémas zod stricts recopiés de `src/core/model.ts` et `src/core/backup.ts` (copies dans
-  `src/core/backup/`, en-tête citant le commit `fc9ade9`), avec les comptes, les clés uniques et les références ;
+  `src/core/backup/`, en-tête citant le commit `6555a40`), avec les comptes, les clés uniques et les références ;
   un seul défaut et la préparation s'arrête, sans écrire de dataset. `settings` est validé comme un objet ou
   `null`, sans être interprété (pas de `SettingsSchema`).
 - Sens des champs (sources des visionnages, barre, sortes, disponibilité) : 04-SOURCES.
 
-### 6.2 Dataset (`data/dataset.json`) — version 2 (P7, D-81) ; version 1 fixée par P0 (D-37)
+### 6.2 Dataset (`data/dataset.json`) — version 3 (P8, D-86) ; version 2 par P7 (D-81), 1 par P0 (D-37)
 
 Écrit par la préparation, lu par l'interface (et les outils de contrôle). Code : `src/core/dataset.ts` (schéma
 zod strict `DatasetSchema`, le même pour l'écriture et la lecture ; `parseDataset`, `decodeDataset`). Un JSON
@@ -495,17 +499,17 @@ compact, UTF-8 :
 
 ```text
 {
-  "format": "yohida-dataset", "version": 2,
+  "format": "yohida-dataset", "version": 3,
   "createdAt": "<instant ISO>", "timeZone": "Europe/Paris",
   "sources": {                                    empreintes : la préparation ne réécrit rien si elles n'ont pas changé
-    "backup": { "file": "<nom>", "createdAt": "<instant ISO>", "formatVersion": 1 | 2, "sha256": "<hex>" },
+    "backup": { "file": "<nom>", "createdAt": "<instant ISO>", "formatVersion": 1 | 2 | 3, "sha256": "<hex>" },
     "apiCache": { "sha256" } | null,              empreinte des fichiers du cache de la Data API (§6.4) ; null sans cache
-    "takeout": null,                              P8 : { "sha256" } | null
     "builder": "<SHA-256 du code de préparation : src/core hors query/, src/ingest>"
   },
   "report": {                                     comptes de contrôle (§2.1 étape 4)
     "rows": { "channels", "videos", "watchEvents", "progressObservations" },   lignes lues
     "viewings", "viewingsWithoutHour", "viewingsWithBar", "mergedOpenings",
+    "hourFromActivity",                           visionnages dont l'heure vient de « Mon activité » (D-86)
     "duplicates",                                 jours de synchro couverts par un visionnage du Takeout (D-30)
     "duplicateViewings",                          visionnages qui n'existent que par un tel jour (comptés deux fois)
     "goneVideos", "goneViewings", "overCap",      overCap : visionnages d'une vidéo de plus de 3 h
@@ -525,7 +529,8 @@ compact, UTF-8 :
                   "year", "month": 1–12, "weekday": 0 (lundi) – 6 (dimanche),
                   "at": "<instant ISO de la première ouverture exacte>" | null,
                   "hour": 0–23 | null, "minute": 0–59 | null, "opens": n (0 : jour seul),
-                  "sources": [ "takeout" | "portability" | "history_scrape" | "watch_tracker" | "app", … ],
+                  "sources": [ "takeout" | "portability" | "history_scrape" | "watch_tracker" | "app"
+                               | "my_activity", … ],
                   "bar": <0–100> | null } ]           triés par jour, puis première ouverture (jour seul d'abord), puis vidéo
 }
 ```
@@ -605,12 +610,10 @@ façon atomique, jamais commité.
 - Empreinte : SHA-256 des trois fichiers de données (pas de `quota.json`), dans `sources.apiCache` du dataset.
 - Jamais la clé, jamais une URL.
 
-### 6.5 Export Takeout (P8)
+### 6.5 Export Takeout
 
-`watch-history.json` d'un export Google Takeout de YouTube (format JSON), déposé par moi dans `data/takeout/`.
-Seules les entrées de vidéos servent ; posts, publicités et recherches sont écartés (D-03, D-10), et un Short ne
-retrouve aucun visionnage de la sauvegarde (D-02). Il ne fait que donner l'heure
-aux visionnages « jour » qu'il retrouve (D-13) ; il n'ajoute jamais de visionnage.
+Aucun : YT-HD ne lit pas de Takeout (D-85). L'heure des visionnages faits hors de Chrome arrive par la
+sauvegarde (source `my_activity`, §6.1).
 
 ## 7. Organisation du travail
 
